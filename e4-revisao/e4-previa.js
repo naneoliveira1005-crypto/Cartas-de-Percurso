@@ -392,6 +392,7 @@ function mostrarCurriculo() {
     { titulo: 'Materiais pedagógicos do Projeto CAT', documentos: [
       ['Ficha pedagógica CAT · Pré-escola · II trimestre de 2026', 'Curriculo-CAT-Pre-Escola-2026.pdf'],
       ['Conhecer · Ensino Fundamental I · II unidade', 'Curriculo-CAT-Conhecer-Fundamental-I.pdf'],
+      ["Conhecer · III etapa de 2026","Curriculo-CAT-Conhecer-III-Etapa-2026.pdf"],
     ] },
     { titulo: 'Organização institucional da rede', documentos: [['Lei Municipal nº 537/2026', 'Lei-Municipal-537-2026.pdf']] },
     { titulo: 'Avaliação e percurso escolar', documentos: [['Portaria SME nº 003/2024', 'Portaria-SME-003-2024.pdf']] },
@@ -421,11 +422,7 @@ function mostrarMemoria() {
     { titulo: 'Planejamentos docentes', documentos: [["G4 · professora Júlia","Entrelacos_Planejamento_G4.pdf"],["3º ano · professora Sônia","Entrelacos_Planejamento_3ano.pdf"],["5º ano · professora Clara","Entrelacos_Planejamento_5ano.pdf"]] },
     { titulo: 'Formação em serviço — AC', documentos: [["AC 01 — Entre etapas, a continuidade das aprendizagens: do G5 ao 1º ano","Entrelacos_AC_01.pdf"],["AC 02 — Aprendizagens em percurso: dos resultados às decisões pedagógicas","Entrelacos_AC_02.pdf"]] },
     { titulo: 'Conselhos de Classe', documentos: acervo[3] },
-    { titulo: 'Percurso formativo da rede', linhas: [
-      'Plano de Formação do CENPEC — Educação Infantil.',
-      'Plano de Formação do CENPEC — Anos Iniciais, Língua Portuguesa e Matemática.',
-      'Compartilhamento sujeito a autorização.',
-    ] },
+    { titulo: 'Percurso formativo da rede', linhas: ['Referências da formação prevista para 2026.'], documentos: [["Plano de Formação do CENPEC — Educação Infantil","CENPEC-Plano-Formacao-Educacao-Infantil.pdf"],["Plano de Formação do CENPEC — Anos Iniciais, Língua Portuguesa e Matemática","CENPEC-Plano-Formacao-Anos-Iniciais-LP-Matematica.pdf"]] },
     { titulo: 'Combinados e cronogramas pedagógicos', linhas: ['Recorte do II trimestre de 2026.'],
       documentos: [['Consultar o recorte da Entrelaços', 'Entrelacos_Combinados_II_Trimestre_2026.pdf']] },
   ]);
