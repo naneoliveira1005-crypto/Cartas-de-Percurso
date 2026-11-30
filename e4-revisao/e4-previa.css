@@ -72,3 +72,19 @@ header h1 { font-size: clamp(2rem,5vw,3.5rem); }
 .linha textarea { margin-bottom: 0; }
 @media (max-width: 37rem) { .linha { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .email-e4,.chegada-entrelacos > .foto-e4 { animation: none; } }
+.abertura-cena { margin: 0 auto; max-width: 100%; }
+.abertura-cena h3 { font-size: clamp(1.8rem,4vw,3rem); margin: .7em 0 .35em; }
+.imagem-cena { width: 100%; max-height: 73svh; aspect-ratio: 16/9; object-fit: cover; border-radius: .8rem; display: block; }
+.acoes-nav-e4 { display:flex; justify-content:space-between; gap:.75rem; margin-block:1.2rem; }
+.acoes-nav-e4 button:last-child { background:#153c32; color:#fffdf8; }
+.palco-marta { position:relative; overflow:hidden; border-radius:.8rem; }
+.palco-marta .marta-mesa { position:absolute; inset:0; animation: chegada-direcao 4s ease both; }
+.palco-marta img:first-child { animation: caminho-marta 3.4s ease both; }
+@keyframes chegada-direcao { 0%, 67% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes caminho-marta { from { transform:scale(1); } to { transform:scale(1.12) translateX(2%); } }
+.cartoes-e4 button { position:relative; aspect-ratio:1; display:grid; place-content:center; background:#fffdf8; color:#153c32; border:1px solid #ba9650; transition:background .2s, transform .2s; }
+.cartoes-e4 button:hover { background:#f5ead0; transform:translateY(-2px); }
+.cartoes-e4 button small { position:absolute; top:.55rem; left:.65rem; color:#8a681e; }
+.icone-ambiente { font-size:2rem; line-height:1; }
+.documento-e4 { display:block; margin-block:.65rem; }
+@media (prefers-reduced-motion: reduce) { .palco-marta img, .cartoes-e4 button { animation:none!important; transition:none; } }

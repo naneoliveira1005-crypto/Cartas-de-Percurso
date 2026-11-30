@@ -192,56 +192,73 @@ function abrirPedido() {
   dialogo.showModal();
 }
 
+function imagemCena(nome, descricao) {
+  const imagem = el('img', '', 'imagem-cena');
+  imagem.src = nome + '.webp';
+  imagem.alt = descricao;
+  return imagem;
+}
+
+function mudarCena(indice) {
+  cena = indice;
+  renderizar();
+  conteudo.focus();
+}
+
+const titulosCenas = [
+  'Bem-vindas à Entrelaços!', 'Marta recebe as participantes',
+  'O e-mail de Marta', 'A primeira reunião na Entrelaços', 'Conhecendo a Entrelaços',
+];
+
 function mostrarCena() {
-  if (cena === cenas.length) {
-    const painel = el('article', '', 'boas-vindas-e4');
-    const iniciar = botao('Iniciar nosso percurso coletivo', entrarNaOficina);
-    iniciar.className = 'iniciar-e4';
-    painel.append(el('h3', 'Bem-vindas à Entrelaços!'), el('p', 'Agora, o trabalho começa com vocês.'), cartoesConsulta(), iniciar);
-    conteudo.append(painel, botao('Voltar à reunião', () => { cena--; renderizar(); conteudo.focus(); }));
-    return;
+  const quadro = el('article', '', 'abertura-cena');
+  const titulo = el('h3', titulosCenas[cena]);
+  quadro.append(titulo);
+  const acoes = el('div', '', 'acoes-nav-e4');
+  acoes.append(botao('← Voltar', () => mudarCena(cena - 1), false, cena === 0));
+  const avancar = botao(cena === 4 ? 'Iniciar nosso percurso coletivo' : 'Avançar →',
+    cena === 4 ? entrarNaOficina : () => mudarCena(cena + 1), false, cena === 1);
+  acoes.append(avancar);
+  if (cena === 0 || cena === 4) {
+    quadro.prepend(imagemCena('fachada', 'Fachada da Escola Municipal Entrelaços de Barrocas'));
+    if (cena === 0) quadro.append(el('p', 'Janeiro de 2027'));
+    if (cena === 4) quadro.append(cartoesConsulta());
   }
-  const [titulo, texto] = cenas[cena];
-  const acoes = el('div', '', 'acoes');
-  acoes.append(
-    botao('Voltar', () => { cena = cena === 2 ? 0 : cena - 1; renderizar(); }, false, cena === 0),
-    cena === cenas.length - 1
-      ? botao('Conhecer os espaços da escola', () => { cena = cenas.length; renderizar(); conteudo.focus(); })
-      : botao('Avançar', () => { cena = cena === 0 ? 2 : cena + 1; renderizar(); }),
-    botao('Pular apresentação', entrarNaOficina)
-  );
-  const quadro = el('article', '', cena === 3 ? 'email-e4' : 'cena-e4');
-  quadro.append(el('h3', titulo));
-  const imagem = ['fachada','marta','marta',null,'equipe','equipe'][cena];
-  if (imagem) quadro.append(foto(imagem, ['Fachada da Entrelaços','Diretora Marta','Diretora Marta','','Equipe em conversa','Equipe em reunião'][cena]));
-  if (cena === 0) {
-    const chegada = foto('marta', 'Marta chegando à escola');
-    chegada.classList.add('chegada-marta');
-    quadro.classList.add('chegada-entrelacos');
-    const fala = el('div', '', 'fala-marta');
-    fala.append(chegada, el('blockquote', cenas[1][1]), el('strong', 'Marta · Diretora escolar'));
-    quadro.append(fala);
-  }
-  if (cena === 3) {
-    quadro.prepend(el('p', '✉  O primeiro e-mail de Marta', 'email-barra'));
-    const envelope = el('dl', '', 'email-campos');
-    for (const [rotulo, valor] of [['De', 'Marta · Direção Escolar'], ['Para', 'Maria e Luísa'], ['Data', 'Janeiro de 2027']]) {
-      envelope.append(el('dt', rotulo), el('dd', valor));
+  if (cena === 1) {
+    const palco = el('div', '', 'palco-marta');
+    const chegada = imagemCena('marta-porta', 'Marta na entrada da escola');
+    const mesa = imagemCena('marta-mesa', 'Marta sentada à mesa na direção');
+    mesa.classList.add('marta-mesa');
+    palco.append(chegada, mesa);
+    quadro.append(palco, el('blockquote', 'Bem-vindas à Entrelaços! Mais um ano começando na nossa escola. Venham comigo!'));
+    const pronto = () => { avancar.disabled = false; };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) pronto();
+    else {
+      mesa.addEventListener('animationend', pronto, {once:true});
+      setTimeout(pronto, 4400);
     }
-    quadro.insertBefore(envelope, quadro.querySelector('h3'));
   }
-  quadro.append(el('p', texto, 'prosa'));
-  conteudo.append(quadro);
-  conteudo.append(acoes);
+  if (cena === 2) {
+    quadro.append(imagemCena('marta-mesa', 'Marta, de costas, digita no computador'));
+    const email = el('article', '', 'email-e4');
+    email.append(el('p', 'De · Marta, Direção Escolar'), el('p', 'Para · Maria e Luísa'),
+      el('h4', cenas[3][0]), el('p', cenas[3][1], 'prosa'));
+    quadro.append(email);
+  }
+  if (cena === 3) quadro.append(imagemCena('reuniao', 'Marta, Maria e Luísa conversam à mesa'), el('p', cenas[5][1], 'prosa'));
+  conteudo.append(quadro, acoes);
 }
 
 function cartoesConsulta() {
-  const nav = el('nav');
-  nav.setAttribute('aria-label', 'Espaços de consulta');
-  nav.className = 'cartoes-e4';
+  const nav = el('nav', '', 'cartoes-e4');
+  nav.setAttribute('aria-label', 'Ambientes da Entrelaços');
   espacos.forEach(({ title }, i) => {
     const cartao = botao('', () => { consulta = i; abrir(3); }, aba === 3 && consulta === i);
-    cartao.append(foto(['escola','equipe','curriculo','criancas','memoria','rotina'][i], ''), el('strong', title));
+    const icone = el('span', ['⌂','♧','▤','♡','▣','▦'][i], 'icone-ambiente');
+    icone.setAttribute('aria-hidden', 'true');
+    const numero = el('small', String(i + 1).padStart(2, '0'));
+    numero.setAttribute('aria-hidden', 'true');
+    cartao.append(numero, icone, el('strong', title));
     nav.append(cartao);
   });
   return nav;
@@ -262,7 +279,18 @@ function mostrarMateriais() {
     espaco.items.forEach(item => lista.append(el('li', item)));
     conteudo.append(el('p', 'Documentos previstos para este espaço.'), lista);
   }
-  conteudo.append(botao(aberturaConcluida ? 'Retomar nossa produção' : 'Voltar à Entrelaços', () => abrir(2)));
+  for (const [titulo, arquivo] of acervo[consulta] || []) {
+    const link = el('a', titulo + ' · PDF', 'documento-e4');
+    link.href = 'acervo/' + arquivo;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    conteudo.append(link);
+  }
+  conteudo.append(botao('Voltar aos ambientes', () => {
+    cena = 4;
+    aberturaConcluida = false;
+    abrir(2);
+  }));
 }
 
 function mostrarPlano() {
