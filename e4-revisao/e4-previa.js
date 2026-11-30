@@ -275,8 +275,9 @@ function mostrarCena() {
     const porta = imagemCena('marta-abrindo', 'Marta abre a porta da Entrelaços');
     chegada.classList.add('marta-entra');
     const antes = imagemCena('marta-na-macaneta', 'Marta segura a maçaneta com a porta ainda fechada.');
-    porta.classList.add('marta-abre');
-    palco.append(antes, porta, chegada, el('blockquote', texto, 'balao-marta'));
+    const movimentoPorta = imagemCena('marta-puxando-porta', 'Marta puxa a maçaneta e dá um passo pela porta entreaberta.');
+    palco.classList.add('porta-em-sequencia');
+    palco.append(antes, movimentoPorta, porta, chegada, el('blockquote', texto, 'balao-marta'));
     quadro.append(palco);
     const computador = el('div', '', 'computador-e4');
     const fotoEmail = el('img', '', 'imagem-cena');
