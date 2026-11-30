@@ -20,7 +20,7 @@ const apiKey = 'sb_publishable_n7giA7FAUqRmj1zv2JF8og_VQbjrxa7';
 const revisoes = Array(6).fill(0);
 const pendentes = new Set();
 const timers = new Map();
-const emEnvio = new Set();
+const emEnvio = new Map();
 const mensagens = new Map();
 const conflitos = new Map();
 const bases = producoes.map((campos,i) => ({ campos:[...campos], ...(i === 4 ? { plano:[] } : {}) }));
@@ -99,9 +99,15 @@ function alterado(i) {
   timers.set(i, setTimeout(() => salvar(i), 1000));
 }
 
-async function salvar(i) {
-  if (!pendentes.has(i) || emEnvio.has(i) || conflitos.has(i)) return;
-  emEnvio.add(i);
+function salvar(i) {
+  if (emEnvio.has(i)) return emEnvio.get(i);
+  if (!pendentes.has(i) || conflitos.has(i)) return Promise.resolve();
+  const envio = enviarProducao(i).finally(() => emEnvio.delete(i));
+  emEnvio.set(i, envio);
+  return envio;
+}
+
+async function enviarProducao(i) {
   const versao = JSON.stringify(producao(i));
   status(i, 'Salvando…');
   try {
@@ -132,8 +138,6 @@ async function salvar(i) {
     }
   } catch {
     status(i, 'Salvamento online indisponível. Mantenha a página aberta e tente salvar novamente.');
-  } finally {
-    emEnvio.delete(i);
   }
 }
 
@@ -176,6 +180,7 @@ function mostrarSobre() {
   );
 }
 let movimento = 0;
+let mensagemPlanoLida = false;
 let consultandoDurantePercurso = false;
 let consulta = 0;
 
@@ -362,15 +367,14 @@ function mostrarCena() {
         el('p', 'Explorem os ambientes, conversem sobre as informações disponíveis e consultem os documentos que considerarem necessários.')
       );
       const registro = el('div', '', 'registro-ambientes-e4');
-      const iniciar = botao('Vamos conversar e registrar?', entrarNaOficina);
-      iniciar.classList.add('acao-coletiva-e4');
-      registro.append(iniciar, el('p', 'Os ambientes permanecerão disponíveis durante todo o percurso.'));
       if (consultandoDurantePercurso) {
-        registro.append(botao('Voltar ao movimento atual', () => {
-          consultandoDurantePercurso = false;
-          aberturaConcluida = true;
-          abrir(2);
-        }));
+        quadro.prepend(botao('← Voltar ao movimento atual', voltarAoMovimento));
+        registro.append(botao('← Voltar ao movimento atual', voltarAoMovimento));
+        acoes.replaceChildren();
+      } else {
+        const iniciar = botao('Vamos conversar e registrar?', entrarNaOficina);
+        iniciar.classList.add('acao-coletiva-e4');
+        registro.append(iniciar, el('p', 'Os ambientes permanecerão disponíveis durante todo o percurso.'));
       }
       quadro.append(orientacao, cartoesConsulta(), registro);
     }
@@ -614,10 +618,12 @@ function mostrarMateriais() {
   const espaco = espacos[consulta];
   const voltar = () => {
     cena = 3;
-    aberturaConcluida = false;
     abrir(2);
   };
-  conteudo.append(botao('← Voltar aos ambientes', voltar), el('h3', espaco.title));
+  const navegacao = el('div', '', 'acoes-nav-e4');
+  navegacao.append(botao('← Voltar aos ambientes', voltar));
+  if (consultandoDurantePercurso) navegacao.append(botao('← Voltar ao movimento atual', voltarAoMovimento));
+  conteudo.append(navegacao, el('h3', espaco.title));
   const mostrar = [mostrarEstrutura, mostrarEquipe, mostrarCurriculo, mostrarTurmas, mostrarMemoria, mostrarRotina];
   if (consulta === 2) conteudo.append(el('p', 'Documentos da rede municipal de Barrocas.'));
   if ([3, 5].includes(consulta)) conteudo.append(el('p', 'Documentos da escola fictícia Entrelaços.'));
@@ -625,6 +631,7 @@ function mostrarMateriais() {
   if (consulta === 0) conteudo.append(el('p', 'O Atendimento Educacional Especializado (AEE) será implantado em 2027.'));
   const rodape = el('div', '', 'volta-rodape-e4');
   rodape.append(botao('← Voltar aos ambientes', voltar));
+  if (consultandoDurantePercurso) rodape.append(botao('← Voltar ao movimento atual', voltarAoMovimento));
   conteudo.append(rodape);
 }
 
@@ -761,7 +768,7 @@ async function mostrarPainel(abertos = []) {
         exportar.disabled = true;
         try {
           const { baixarE4 } = await import('./e4-powerpoint.js?v=1');
-          await baixarE4(grupo.nome, movimentos, colunas, registros);
+          await baixarE4(grupo.nome, movimentos, colunas, registrosParaExportar(grupo.nome, registros));
         } catch {
           retorno.textContent = 'Não foi possível exportar o PowerPoint. Tente novamente.';
         } finally {
@@ -801,9 +808,67 @@ async function mostrarPainel(abertos = []) {
   }
 }
 
+function consultarDuranteMovimento() {
+  consultandoDurantePercurso = true;
+  cena = 3;
+  abrir(2);
+}
+
+function voltarAoMovimento() {
+  consultandoDurantePercurso = false;
+  abrir(2);
+  document.querySelector('#consultar-materiais-e4')?.focus();
+}
+
+function indicesDoGrupo(indice, nome) {
+  const proposta = { 'Grupo 1': 0, 'Grupo 2': 1 }[nome];
+  if (indice === 2 && Number.isInteger(proposta)) return [proposta, 2];
+  return movimentos[indice].fields.map((_, i) => i);
+}
+
+function registrosParaExportar(nome, registros) {
+  return registros.map(item => {
+    const indices = indicesDoGrupo(item.movimento - 1, nome);
+    return {
+      ...item,
+      producao: {
+        ...item.producao,
+        campos: item.producao.campos.map((texto, i) => indices.includes(i) ? texto : ''),
+      },
+    };
+  });
+}
+
+async function baixarPercurso(botaoExportar, retorno) {
+  botaoExportar.disabled = true;
+  retorno.textContent = 'Conferindo os salvamentos do grupo…';
+  try {
+    await Promise.all([...pendentes].map(salvar));
+    if (pendentes.size) {
+      retorno.textContent = 'Há alterações pendentes. Confira o salvamento nos movimentos e tente novamente.';
+      return;
+    }
+    const dados = await rpc('carregar');
+    if (dados.grupo !== grupo.grupo) throw new Error('GRUPO_ALTERADO');
+    const registros = dados.producoes || [];
+    if (!registros.some(item => item.movimento === movimentos.length && item.producao.campos.some(texto => texto?.trim()))) {
+      retorno.textContent = 'Preencha e salve a contribuição do último movimento para baixar o percurso.';
+      return;
+    }
+    const { baixarE4 } = await import('./e4-powerpoint.js?v=1');
+    await baixarE4(grupo.nome, movimentos, colunas, registrosParaExportar(grupo.nome, registros));
+    retorno.textContent = 'PowerPoint do percurso baixado.';
+  } catch {
+    retorno.textContent = 'Não foi possível baixar o PowerPoint. Tente novamente.';
+  } finally {
+    botaoExportar.disabled = false;
+  }
+}
+
 function mostrarMovimento() {
   if (online && adminKey) { void mostrarPainel(); return; }
   const atual = movimentos[movimento];
+  const indices = indicesDoGrupo(movimento, grupo?.nome);
   const mudarMovimento = indice => {
     movimento = indice;
     abrir(2);
@@ -816,14 +881,33 @@ function mostrarMovimento() {
   ));
   const escrita = el('section', '', 'escrita-e4');
   const ferramentas = el('div', '', 'ferramentas-e4');
-  ferramentas.append(botao('Consultar os materiais da escola', () => {
-    consultandoDurantePercurso = true;
-    aberturaConcluida = false;
-    mudarCena(3);
-  }), botao('Precisamos saber mais!', abrirPedido));
+  const consultar = botao('Consultar os materiais da escola', consultarDuranteMovimento);
+  consultar.id = 'consultar-materiais-e4';
+  ferramentas.append(consultar, botao('Precisamos saber mais!', abrirPedido));
   escrita.append(el('h3', atual.title), ferramentas);
   if (grupo?.homologacao) escrita.append(el('p','Homologação · grupo de teste'));
-  if (atual.context) escrita.append(el('p', atual.context.replaceAll('  \n', '\n'), 'prosa'));
+  if (movimento === 4) {
+    const mensagem = el('dialog', '', 'mensagem-marta');
+    const titulo = el('h4', 'Mensagem de Marta');
+    titulo.id = 'titulo-mensagem-plano-e4';
+    mensagem.setAttribute('aria-labelledby', titulo.id);
+    mensagem.append(titulo, el('p', 'Marta · Diretora escolar'),
+      el('p', atual.context.replaceAll('  \n', '\n'), 'prosa'),
+      botao('Fechar mensagem', () => mensagem.close()));
+    const ler = botao('✉ Mensagem de Marta', () => {
+      ler.classList.remove('mensagem-marta-nova');
+      mensagem.showModal();
+    });
+    ler.classList.add('cartao-mensagem-marta');
+    if (!mensagemPlanoLida) ler.classList.add('mensagem-marta-nova');
+    mensagem.addEventListener('close', () => { mensagemPlanoLida = true; });
+    escrita.append(ler, mensagem);
+  } else if (atual.context) {
+    const contexto = indices.includes(0) && indices.includes(1) || movimento !== 2
+      ? atual.context
+      : atual.context.split('\n\n').filter((_, i) => i === 0 || i === indices[0] + 1 || i === 3).join('\n\n');
+    escrita.append(el('p', contexto, 'prosa'));
+  }
   if (atual.questions.length) {
     const perguntas = el('ol');
     atual.questions.forEach(pergunta => perguntas.append(el('li', pergunta)));
@@ -831,8 +915,8 @@ function mostrarMovimento() {
   }
   escrita.append(el('h4', 'Nossos registros', 'titulo-registros-e4'));
   if (movimento === 4) mostrarPlano(escrita);
-  atual.fields.forEach((titulo, i) => {
-    const registro = campo(titulo, producoes[movimento][i], valor => { producoes[movimento][i] = valor; });
+  indices.forEach(i => {
+    const registro = campo(atual.fields[i], producoes[movimento][i], valor => { producoes[movimento][i] = valor; });
     registro.classList.add('campo-coletivo-e4');
     escrita.append(registro);
   });
@@ -847,7 +931,7 @@ function mostrarMovimento() {
     const comparar = el('details');
     comparar.open = true;
     comparar.append(el('summary','Versão online para conferência'));
-    online.campos.forEach((texto,j) => comparar.append(el('strong', atual.fields[j]), el('p', texto, 'prosa')));
+    indices.forEach(j => comparar.append(el('strong', atual.fields[j]), el('p', online.campos[j], 'prosa')));
     if (online.plano) online.plano.forEach((linha,j) => {
       comparar.append(el('strong', 'Prioridade ' + (j + 1)));
       linha.forEach((texto,k) => comparar.append(el('p', colunas[k][0] + ' — ' + texto, 'prosa')));
@@ -865,18 +949,28 @@ function mostrarMovimento() {
     botao('← Movimento anterior', () => mudarMovimento(movimento - 1), false, movimento === 0),
     botao('Próximo movimento →', () => mudarMovimento(movimento + 1), false, movimento === movimentos.length - 1)
   );
+  if (movimento === movimentos.length - 1 && online) {
+    const retorno = el('p');
+    retorno.setAttribute('role', 'status');
+    const exportar = botao('Baixar PowerPoint do percurso', () => baixarPercurso(exportar, retorno));
+    escrita.append(exportar, retorno);
+  }
   escrita.append(navegacao);
   layout.append(nav, escrita);
   conteudo.append(layout);
 }
 
 function renderizar() {
-  secoes.replaceChildren(...abas.map((titulo, i) => botao(titulo, () => abrir(i), aba === i)));
+  secoes.replaceChildren(...abas.map((titulo, i) => botao(titulo, () => {
+    if (i === 3 && aberturaConcluida) consultarDuranteMovimento();
+    else if (i === 2 && consultandoDurantePercurso) voltarAoMovimento();
+    else abrir(i);
+  }, aba === i)));
   conteudo.replaceChildren(el('h2', abas[aba]));
   if (aba === 0) mostrarSobre();
   if (aba === 1) conteudo.append(el('p', 'Neste encontro, a produção foi exclusivamente coletiva.'));
   if (aba === 2) {
-    if ((online && adminKey) || aberturaConcluida) {
+    if ((online && adminKey) || (aberturaConcluida && !consultandoDurantePercurso)) {
       mostrarMovimento();
     } else {
       mostrarCena();
