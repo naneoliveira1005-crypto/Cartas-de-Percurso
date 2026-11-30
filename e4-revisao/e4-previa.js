@@ -722,11 +722,11 @@ async function mostrarPainel(abertos = []) {
       linha.append(seletor);
       return linha;
     };
-    const exibirVersao = item => {
+    const exibirVersao = (item, nome) => {
       const versao = el('details');
       const m = movimentos[item.movimento - 1];
       versao.append(el('summary', 'Versão ' + item.revisao + ' · ' + dataHora(item.salvo_em)));
-      item.producao.campos?.forEach((campo,i) => versao.append(el('h6',m.fields[i]),el('p',campo,'prosa')));
+      indicesDoGrupo(item.movimento - 1, nome).forEach(i => versao.append(el('h6',m.fields[i]),el('p',item.producao.campos?.[i],'prosa')));
       for (const [i,linha] of (item.producao.plano || []).entries()) {
         versao.append(el('strong', 'Prioridade ' + (i + 1)));
         linha.forEach((valor,j) => versao.append(el('p',colunas[j][0] + ' — ' + valor,'prosa')));
@@ -736,7 +736,9 @@ async function mostrarPainel(abertos = []) {
     for (let i = 0; i < (modoTeste ? dados.grupos.length : Math.max(2,dados.grupos.length)); i++) {
       const grupo = dados.grupos[i];
       const cartao = el('article', '', 'cartao-central-e4');
-      cartao.append(el('h4', grupo?.nome || 'Grupo ' + (i + 1)));
+      cartao.append(el('h4', nomeDoGrupo(grupo?.nome || 'Grupo ' + (i + 1))));
+      const proposta = propostasDosGrupos.get(grupo?.nome);
+      if (proposta) cartao.append(el('p', proposta.segmento));
       cartoes.append(cartao);
       if (!grupo) {
         cartao.append(el('p','Aguardando organização'),botao('Criar grupo', () =>
@@ -760,7 +762,7 @@ async function mostrarPainel(abertos = []) {
         const versoes = registros.filter(p => p.movimento === indice + 1);
         item.append(el('summary',(indice + 1) + '. ' + title + ' · ' + (versoes.length ? 'Salvo' : 'Sem registro')));
         if (versoes.length) {
-          item.append(el('p','Último salvamento · ' + dataHora(versoes[0].salvo_em)), ...versoes.map(exibirVersao));
+          item.append(el('p','Último salvamento · ' + dataHora(versoes[0].salvo_em)), ...versoes.map(item => exibirVersao(item, grupo.nome)));
         } else item.append(el('p','Nenhuma versão salva.'));
         detalhes.append(item);
       });
@@ -772,7 +774,7 @@ async function mostrarPainel(abertos = []) {
         exportar.disabled = true;
         try {
           const { baixarE4 } = await import('./e4-powerpoint.js?v=1');
-          await baixarE4(grupo.nome, movimentos, colunas, registrosParaExportar(grupo.nome, registros));
+          await baixarE4(nomeDoGrupo(grupo.nome), movimentos, colunas, registrosParaExportar(grupo.nome, registros));
         } catch {
           retorno.textContent = 'Não foi possível exportar o PowerPoint. Tente novamente.';
         } finally {
@@ -780,7 +782,7 @@ async function mostrarPainel(abertos = []) {
         }
       }, false, !registros.length);
       cartao.append(detalhes, exportar, botao('Exportar produções (JSON)', () => {
-        const blob = new Blob([JSON.stringify({grupo:grupo.nome, movimentos:movimentos.map(({title,fields}) => ({title,fields})), colunas, versoes:registros}, null, 2)], {type:'application/json'});
+        const blob = new Blob([JSON.stringify({grupo:grupo.nome, coordenadora:proposta?.coordenadora, segmento:proposta?.segmento, movimentos:movimentos.map(({title,fields}, indice) => ({title,fields:fields.map((rotulo, campo) => indicesDoGrupo(indice, grupo.nome).includes(campo) ? rotulo : null)})), colunas, versoes:registrosParaExportar(grupo.nome, registros)}, null, 2)], {type:'application/json'});
         const url = URL.createObjectURL(blob);
         const link = el('a');
         link.href = url;
@@ -824,8 +826,18 @@ function voltarAoMovimento() {
   document.querySelector('#consultar-materiais-e4')?.focus();
 }
 
+const propostasDosGrupos = new Map([
+  ['Grupo 1', { coordenadora: 'Luísa', segmento: '3º, 4º e 5º anos', campo: 1 }],
+  ['Grupo 2', { coordenadora: 'Maria', segmento: 'G4, G5, 1º e 2º anos', campo: 0 }],
+]);
+
+function nomeDoGrupo(nome) {
+  const proposta = propostasDosGrupos.get(nome);
+  return proposta ? nome + ' — ' + proposta.coordenadora : nome;
+}
+
 function indicesDoGrupo(indice, nome) {
-  const proposta = { 'Grupo 1': 0, 'Grupo 2': 1 }[nome];
+  const proposta = propostasDosGrupos.get(nome)?.campo;
   if (indice === 2 && Number.isInteger(proposta)) return [proposta, 2];
   return movimentos[indice].fields.map((_, i) => i);
 }
@@ -861,7 +873,7 @@ async function baixarPercurso(botaoExportar, retorno) {
     }
     const { baixarE4 } = await import('./e4-powerpoint.js?v=1');
     const nomeDaProposta = grupo.homologacao ? grupoSimulado : grupo.nome;
-    await baixarE4(grupo.nome, movimentos, colunas, registrosParaExportar(nomeDaProposta, registros));
+    await baixarE4(nomeDoGrupo(nomeDaProposta), movimentos, colunas, registrosParaExportar(nomeDaProposta, registros));
     retorno.textContent = 'PowerPoint do percurso baixado.';
   } catch {
     retorno.textContent = 'Não foi possível baixar o PowerPoint. Tente novamente.';
@@ -891,10 +903,10 @@ function mostrarMovimento() {
   ferramentas.append(consultar, botao('Precisamos saber mais!', abrirPedido));
   escrita.append(el('h3', atual.title), ferramentas);
   if ((!online || grupo?.homologacao) && movimento === 2) {
-    const rotulo = el('label', 'Visualizar proposta de ');
+    const rotulo = el('label', 'Visualizar como ');
     const seletor = el('select');
-    for (const [nome, proposta] of [['Grupo 1', 'Maria'], ['Grupo 2', 'Luísa']]) {
-      const opcao = el('option', proposta);
+    for (const nome of propostasDosGrupos.keys()) {
+      const opcao = el('option', nomeDoGrupo(nome));
       opcao.value = nome;
       seletor.append(opcao);
     }
