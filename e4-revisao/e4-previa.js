@@ -592,7 +592,7 @@ function mostrarTurmas() {
         'Matutino: turmas A e B. Vespertino: turmas C e D.'],
       documentos: [['Consultar caracterizações e registros de aprendizagem de 2026', arquivo]],
     };
-  }), { tipo: 'criancas', centro: fotoMapa('grupo-criancas.webp', 'Crianças da Educação Infantil e dos Anos Iniciais juntas no pátio.') });
+  }), { tipo: 'criancas', centro: fotoMapa('nossas-criancas-painel.webp', 'Três cenas ilustrativas: crianças da pré-escola brincam, crianças dos Anos Iniciais leem juntas e crianças mais velhas escrevem em grupo.') });
 }
 
 function mostrarMemoria() {
@@ -614,7 +614,7 @@ function mostrarRotina() {
     { titulo: 'Horários de funcionamento', linhas: ['Matutino · 07h30 às 12h', 'Vespertino · 13h às 17h30'] },
     { titulo: 'Horários das turmas', documentos: [horarios] },
     { titulo: 'Tempos de trabalho pedagógico', linhas: ['Planejamento docente quinzenal.', 'AC semanal.'] },
-  ], { tipo: 'rotina', centro: fotoMapa('cotidiano-escolar.webp', 'Agenda, materiais escolares e relógio na sala de aula.') });
+  ], { tipo: 'rotina', centro: el('h3', 'Nossa rotina', 'centro-mapa-e4 centro-mapa-e4--texto') });
 }
 
 function mostrarMateriais() {
@@ -626,7 +626,8 @@ function mostrarMateriais() {
   const navegacao = el('div', '', 'acoes-nav-e4');
   navegacao.append(botao('← Voltar aos ambientes', voltar));
   if (consultandoDurantePercurso) navegacao.append(botao('← Voltar ao movimento atual', voltarAoMovimento));
-  conteudo.append(navegacao, el('h3', espaco.title));
+  conteudo.append(navegacao);
+  if (consulta !== 5) conteudo.append(el('h3', espaco.title));
   const mostrar = [mostrarEstrutura, mostrarEquipe, mostrarCurriculo, mostrarTurmas, mostrarMemoria, mostrarRotina];
   if (consulta === 2) conteudo.append(el('p', 'Documentos da rede municipal de Barrocas.'));
   if ([3, 5].includes(consulta)) conteudo.append(el('p', 'Documentos da escola fictícia Entrelaços.'));
