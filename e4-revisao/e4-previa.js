@@ -960,6 +960,8 @@ function mostrarMovimento() {
     seletor.value = grupoSimulado;
     seletor.addEventListener('change', () => {
       grupoSimulado = seletor.value;
+      document.querySelector('.nossos-acessos-e4')?.remove();
+      if (modoTeste) inserirNossosAcessos(grupoSimulado);
       renderizar();
       conteudo.querySelector('select')?.focus();
     });
@@ -1169,7 +1171,7 @@ async function iniciar() {
         }
       }
     }
-    if (!adminKey && !modoTeste) inserirNossosAcessos(grupo.nome);
+    if (!adminKey) inserirNossosAcessos(modoTeste ? grupoSimulado : grupo.nome);
     renderizar();
   } catch (erro) {
     const mensagens = {
