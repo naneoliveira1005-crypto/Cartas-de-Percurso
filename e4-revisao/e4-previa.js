@@ -576,7 +576,7 @@ function mostrarCurriculo() {
     { titulo: 'Organização institucional da rede', documentos: [['Lei Municipal nº 537/2026', 'Lei-Municipal-537-2026.pdf']] },
     { titulo: 'Avaliação e percurso escolar', documentos: [['Portaria SME nº 003/2024', 'Portaria-SME-003-2024.pdf']] },
     { titulo: 'Computação na Educação Básica', documentos: [['Resolução CME nº 01/2024', 'Resolucao-CME-01-2024.pdf']] },
-  ], { tipo: 'curriculo' });
+  ], { tipo: 'curriculo', centro: el('h3', 'Nosso currículo', 'centro-mapa-e4 centro-mapa-e4--texto') });
 }
 
 function mostrarTurmas() {
@@ -627,7 +627,7 @@ function mostrarMateriais() {
   navegacao.append(botao('← Voltar aos ambientes', voltar));
   if (consultandoDurantePercurso) navegacao.append(botao('← Voltar ao movimento atual', voltarAoMovimento));
   conteudo.append(navegacao);
-  if (consulta !== 5) conteudo.append(el('h3', espaco.title));
+  if (consulta !== 2 && consulta !== 5) conteudo.append(el('h3', espaco.title));
   const mostrar = [mostrarEstrutura, mostrarEquipe, mostrarCurriculo, mostrarTurmas, mostrarMemoria, mostrarRotina];
   if (consulta === 2) conteudo.append(el('p', 'Documentos da rede municipal de Barrocas.'));
   if ([3, 5].includes(consulta)) conteudo.append(el('p', 'Documentos da escola fictícia Entrelaços.'));

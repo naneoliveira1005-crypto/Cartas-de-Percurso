@@ -145,3 +145,61 @@ dialog p, dialog li, dialog textarea {
 @media (prefers-reduced-motion: reduce) {
   .mensagem-marta-nova { animation: none; }
 }
+
+/* Currículo e memória seguem a composição central da Rotina. */
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria) {
+  max-width: 48rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria) > .centro-mapa-e4 {
+  justify-self: center;
+  width: auto;
+  max-width: 100%;
+  margin: .25rem 0;
+  padding: .5rem 1.4rem;
+  background: #173d34;
+  color: #fffdf6;
+  border-color: #b49451;
+}
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria) > .bloco-consulta:nth-of-type(n) {
+  padding: 0;
+  border: 1px solid #b6ab88;
+  border-inline-start: .28rem solid #416650;
+  background: #faf7ee;
+}
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria) > .bloco-consulta:nth-of-type(odd) {
+  background: #f0f5ef;
+}
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria) > .bloco-consulta > summary {
+  min-height: 4.75rem;
+  padding: .65rem .85rem;
+  color: #173d34;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria) summary::before { color: #82601d; }
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria) > .bloco-consulta > :not(summary) {
+  margin: .35rem .85rem .65rem;
+}
+#conteudo:has(> :is(.mapa-e4--curriculo, .mapa-e4--memoria)) > p,
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria) p { text-align: justify; }
+#conteudo:has(> :is(.mapa-e4--curriculo, .mapa-e4--memoria)) > :is(.acoes-nav-e4, .volta-rodape-e4) button {
+  background: #fbf8ef;
+  border-color: #b49451;
+  color: #173d34;
+}
+#conteudo:has(> :is(.mapa-e4--curriculo, .mapa-e4--memoria)) > :is(.acoes-nav-e4, .volta-rodape-e4) button:hover {
+  background: #173d34;
+  color: #fffdf6;
+}
+@media (min-width: 38rem) {
+  .mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria) > .centro-mapa-e4 { grid-row: 2 !important; }
+  .mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria) > .bloco-consulta { grid-column: span 2 !important; }
+  .mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria) > .bloco-consulta:last-child {
+    grid-column: 2 / span 2 !important;
+    grid-row: 4 !important;
+  }
+}
