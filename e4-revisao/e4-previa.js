@@ -213,9 +213,9 @@ function mostrarCena() {
   quadro.append(titulo);
   const acoes = el('div', '', 'acoes-nav-e4');
   acoes.append(botao('← Voltar', () => mudarCena(cena - 1), false, cena === 0));
-  const avancar = botao(cena === 4 ? 'Iniciar nosso percurso coletivo' : 'Avançar →',
-    cena === 4 ? entrarNaOficina : () => mudarCena(cena + 1), false, cena === 1);
-  acoes.append(avancar);
+  const avancar = botao(cena === 3 ? 'Avançar · iniciar percurso coletivo →' : 'Avançar →',
+    () => mudarCena(cena + 1), false, cena === 1);
+  if (cena < 4) acoes.append(avancar);
   if (cena === 0 || cena === 4) {
     const fachada = el('figure', '', 'fachada-identificada');
     fachada.append(imagemCena('fachada', 'Fachada da escola'),
@@ -223,7 +223,7 @@ function mostrarCena() {
     quadro.prepend(fachada);
     if (cena === 4) quadro.classList.add('ambientes-compactos');
     if (cena === 0) quadro.append(el('p', 'Janeiro de 2027'));
-    if (cena === 4) quadro.append(cartoesConsulta());
+    if (cena === 4) quadro.append(cartoesConsulta(), botao('Chegamos à Entrelaços →', entrarNaOficina));
   }
   if (cena === 1) {
     const palco = el('div', '', 'palco-marta');
@@ -231,7 +231,7 @@ function mostrarCena() {
     const mesa = imagemCena('marta-mesa', 'Marta sentada à mesa na direção');
     mesa.classList.add('marta-mesa');
     palco.append(chegada, mesa);
-    quadro.append(palco, el('blockquote', 'Bem-vindas à Entrelaços! Venham comigo!'));
+    quadro.append(el('blockquote', 'Bem-vindas à Entrelaços! Venham comigo!'), palco);
     const pronto = () => { avancar.disabled = false; };
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) pronto();
     else {
@@ -245,13 +245,18 @@ function mostrarCena() {
     const email = el('article', '', 'email-e4 tela-email');
     email.setAttribute('aria-label', 'Mensagem de Marta');
     email.tabIndex = 0;
-    email.append(el('p', 'De · Marta <direcao@entrelacos.example>'),
-      el('p', 'Para · Maria e Luísa'), el('p', 'Janeiro de 2027'),
-      el('h4', cenas[3][0]), el('p', cenas[3][1], 'prosa'));
+    const mensagem = el('dialog', '', 'mensagem-marta');
+    const fechar = botao('Fechar e-mail', () => mensagem.close());
+    mensagem.append(el('h3', cenas[3][0]), el('p', 'Marta · Direção escolar → Maria e Luísa'),
+      el('p', cenas[3][1], 'prosa'), fechar);
+    email.append(el('p', 'Marta → Maria e Luísa'), el('strong', cenas[3][0]));
+    const ler = botao('Ler e-mail completo', () => mensagem.showModal());
+    quadro.append(mensagem);
     computador.append(email);
-    quadro.append(computador);
+    quadro.append(computador, ler);
   }
   if (cena === 3) {
+    quadro.classList.add('reuniao-central');
     quadro.append(imagemCena('reuniao', 'Marta, Maria e Luísa conversam à mesa'));
     const fala = el('details', '', 'fala-reuniao');
     fala.append(el('summary', 'Ler a fala de Marta'), el('p', cenas[5][1], 'prosa'));
