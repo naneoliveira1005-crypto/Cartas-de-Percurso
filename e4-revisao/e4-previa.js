@@ -5,9 +5,10 @@ const secoes = document.querySelector('#abas');
 const conteudo = document.querySelector('#conteudo');
 const producoes = movimentos.map(({ fields }) => fields.map(() => ''));
 const plano = [];
-const online = false;
-const adminKey = null;
-const token = adminKey || null;
+const online = location.pathname.endsWith('/acesso.html');
+const modoPesquisadora = online && new URLSearchParams(location.search).get('modo') === 'pesquisadora';
+const adminKey = modoPesquisadora ? sessionStorage.getItem('percurso_admin') : null;
+const token = online ? (modoPesquisadora ? adminKey : sessionStorage.getItem('percurso_chave')) : null;
 const endpoint = 'https://zpsjuxusydfbptjotyxo.supabase.co/rest/v1/rpc/';
 const apiKey = 'sb_publishable_n7giA7FAUqRmj1zv2JF8og_VQbjrxa7';
 const revisoes = Array(6).fill(0);
@@ -522,7 +523,7 @@ function mostrarPlano(destino) {
 
 async function mostrarPainel() {
   const painel = el('div');
-  conteudo.append(painel);
+  conteudo.append(el('h3', 'Painel do E4 · Produção coletiva'), painel);
   try {
     const [dados, cadastro] = await Promise.all([rpc('painel'), rpc('carregar', {}, 'percurso_admin')]);
     painel.append(el('h3', 'Grupos e produções'));
@@ -641,15 +642,16 @@ async function iniciar() {
       producoes[i] = item.producao.campos;
       if (i === 4) plano.push(...(item.producao.plano || []));
     }
+    if (adminKey) aba = 2;
     renderizar();
   } catch (erro) {
     const mensagens = {
       E4_AINDA_NAO_LIBERADO: 'O E4 ainda não foi liberado.',
       GRUPO_NAO_ATRIBUIDO: 'Aguarde a pesquisadora atribuir seu grupo.',
     };
-    const voltar = el('a', 'Voltar ao Por Escrito');
-    voltar.href = adminKey ? 'organizador.html' : 'index.html';
-    conteudo.replaceChildren(el('p', mensagens[erro.message] || 'Não foi possível acessar o E4.'), voltar);
+    const voltar = el('a', modoPesquisadora ? 'Entrar no painel da pesquisadora' : 'Entrar no Meu Percurso');
+    voltar.href = modoPesquisadora ? '../organizador.html#app' : '../index.html';
+    conteudo.replaceChildren(el('p', mensagens[erro.message] || 'Entre com seu acesso do Por Escrito para abrir o E4.'), voltar);
   }
 }
 

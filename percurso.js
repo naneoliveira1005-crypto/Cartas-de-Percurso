@@ -393,7 +393,7 @@ function abrirVisaoConvidada(m){
    app.append(el('p','Os materiais podem ser abertos para consulta, mas este perfil não altera sua visibilidade nem seu conteúdo.','notice'));
  }
 }
-openModule=function(m){if(!m)return;if(data?.participante?.codigo?.startsWith('ORI')){abrirVisaoOrientadora(m);return;}if(data?.participante?.codigo?.startsWith('OBS')){abrirVisaoConvidada(m);return;}encontroAtual=m.id;montarParticipante();if(['carta','e4'].includes(m.id)&&m.liberado===false){app.append(el('h2',m.titulo),el('p','Ainda não liberado pela pesquisadora.','notice'));return;}abrirAnterior(m);if(m.id==='e2')materiaisLiberadosE2();if(m.tipo==='memoria')return;};
+openModule=function(m){if(!m)return;if(data?.participante?.codigo?.startsWith('ORI')){abrirVisaoOrientadora(m);return;}if(data?.participante?.codigo?.startsWith('OBS')){abrirVisaoConvidada(m);return;}encontroAtual=m.id;montarParticipante();if(['carta','e4'].includes(m.id)&&m.liberado===false){app.append(el('h2',m.titulo),el('p','Ainda não liberado pela pesquisadora.','notice'));return;}if(m.id==='e4'){location.assign('e4-revisao/acesso.html');return;}abrirAnterior(m);if(m.id==='e2')materiaisLiberadosE2();if(m.tipo==='memoria')return;};
 /* A capa é a primeira tela para todas as participantes.
    O token pessoal permanece restrito à sessão e só abre o percurso após clique. */
 (async()=>{
