@@ -234,25 +234,16 @@ function mostrarCena() {
     palco.append(porta, chegada, el('blockquote', texto, 'balao-marta'));
     quadro.append(palco);
     const computador = el('div', '', 'computador-e4');
-    computador.append(imagemCena('marta-mesa', 'Marta, de costas, digita no computador'));
-    const email = el('article', '', 'email-e4 tela-email');
-    email.setAttribute('aria-label', 'Mensagem de Marta');
-    email.classList.add('compositor-email');
+    const fotoEmail = el('img', '', 'imagem-cena');
+    fotoEmail.src = 'marta-email-homologacao.webp';
+    fotoEmail.alt = 'Marta escreve um e-mail para Maria e Luísa. A mensagem integral está disponível no botão abaixo.';
+    computador.append(fotoEmail);
     const mensagem = el('dialog', '', 'mensagem-marta');
     const fechar = botao('Fechar e-mail', () => mensagem.close());
     mensagem.append(el('h3', cenas[3][0]), el('p', 'Marta · Direção escolar → Maria e Luísa'),
       el('p', cenas[3][1], 'prosa'), fechar);
-    const camposEmail = el('dl', '', 'campos-email');
-    for (const [rotulo, valor] of [['De', 'Marta · Direção escolar'], ['Para', 'Maria e Luísa'], ['Assunto', cenas[3][0]]]) {
-      camposEmail.append(el('dt', rotulo), el('dd', valor));
-    }
-    const aberturaEmail = cenas[3][1].split('\n\n').slice(0, 2).join('\n\n');
-    const rascunho = el('p', aberturaEmail, 'rascunho-email');
-    rascunho.setAttribute('aria-label', aberturaEmail);
-    email.append(el('strong', 'Nova mensagem', 'barra-compositor'), camposEmail, rascunho);
     const ler = botao('Ler e-mail completo', () => mensagem.showModal());
     quadro.append(mensagem);
-    computador.append(email);
     const destino = el('section', '', 'destino-marta');
     destino.append(computador, ler);
     destino.hidden = true;
@@ -261,18 +252,6 @@ function mostrarCena() {
       if (!quadro.isConnected || !destino.hidden) return;
       palco.hidden = true;
       destino.hidden = false;
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const caracteres = Array.from(aberturaEmail);
-        const inicio = performance.now();
-        function digitar(agora) {
-          if (!rascunho.isConnected) return;
-          const posicao = Math.min(caracteres.length, Math.floor((agora - inicio) / 24));
-          rascunho.textContent = caracteres.slice(0, posicao).join('');
-          if (posicao < caracteres.length) requestAnimationFrame(digitar);
-        }
-        rascunho.textContent = '';
-        requestAnimationFrame(digitar);
-      }
       avancar.disabled = false;
     };
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(mostrarMesa);
@@ -388,21 +367,72 @@ function mostrarEquipe() {
   conteudo.append(lista);
 }
 
-function mostrarTurmas() {
-  conteudo.append(el('p', 'Educação Infantil · 160 crianças em 8 turmas'), el('p', 'Anos Iniciais · 480 crianças em 20 turmas'));
-  const lista = el('div', '', 'blocos-consulta');
-  const etapas = ['G4','G5','1º ano','2º ano','3º ano','4º ano','5º ano'];
-  etapas.forEach((etapa, i) => {
-    const porTurma = i < 3 ? 20 : 25;
-    const bloco = painelConsulta(etapa, (4 * porTurma) + ' crianças em quatro turmas de ' + porTurma + '. Turmas A e B pela manhã, C e D à tarde.');
-    bloco.append(el('h4','Registros das aprendizagens · 2026'));
-    for (const [titulo, arquivo] of (acervo[3] || []).filter(([titulo]) => titulo.includes(etapa.replace(' ano','') + ' A'))) {
-      bloco.append(documentoConsulta(titulo + ' · PDF', arquivo));
+function gradeConsulta(cartoes) {
+  const grade = el('div', '', 'blocos-consulta e4-grade-documentos');
+  for (const { titulo, linhas = [], documentos = [] } of cartoes) {
+    const cartao = painelConsulta(titulo);
+    for (const linha of linhas) cartao.append(el('p', linha));
+    for (const [rotulo, arquivo] of documentos) {
+      cartao.append(documentoConsulta(rotulo + ' · PDF', arquivo));
     }
-    if (!bloco.querySelector('a')) bloco.append(el('p','Documentos de 2026 ainda a vincular.'));
-    lista.append(bloco);
-  });
-  conteudo.append(lista);
+    grade.append(cartao);
+  }
+  conteudo.append(grade);
+}
+
+function mostrarCurriculo() {
+  gradeConsulta([
+    { titulo: 'Referencial e organizadores curriculares', linhas: ['Documento ainda indisponível para consulta.'] },
+    { titulo: 'Proposta pedagógica do CAT', linhas: ['Documento ainda indisponível para consulta.'] },
+    { titulo: 'Organização institucional da rede', documentos: [['Lei Municipal nº 537/2026', 'Lei-Municipal-537-2026.pdf']] },
+    { titulo: 'Avaliação e percurso escolar', documentos: [['Portaria SME nº 003/2024', 'Portaria-SME-003-2024.pdf']] },
+    { titulo: 'Computação na Educação Básica', documentos: [['Resolução CME nº 01/2024', 'Resolucao-CME-01-2024.pdf']] },
+  ]);
+}
+
+function mostrarTurmas() {
+  conteudo.append(el('p', 'Educação Infantil · 160 crianças e 8 turmas'),
+    el('p', 'Anos Iniciais · 480 crianças e 20 turmas'));
+  const etapas = ['G4', 'G5', '1º ano', '2º ano', '3º ano', '4º ano', '5º ano'];
+  gradeConsulta(etapas.map((etapa, indice) => {
+    const total = indice < 3 ? 80 : 100;
+    const arquivo = indice < 2 ? 'Entrelacos_Acervo_EI_2026.pdf' : 'Entrelacos_Anos_Iniciais_2026.pdf';
+    return {
+      titulo: etapa + ' · ' + total + ' crianças',
+      linhas: ['Quatro turmas de ' + total / 4 + ' crianças.',
+        'Matutino: turmas A e B. Vespertino: turmas C e D.'],
+      documentos: [['Consultar caracterizações e registros de aprendizagem de 2026', arquivo]],
+    };
+  }));
+}
+
+function mostrarMemoria() {
+  conteudo.append(el('p', 'Um recorte do trabalho pedagógico realizado em 2026.', 'subtitulo-memoria'));
+  gradeConsulta([
+    { titulo: 'Planejamentos docentes', linhas: ['G4 · professora Júlia', '3º ano · professora Sônia', '5º ano · professora Clara'] },
+    { titulo: 'Formação em serviço — AC', linhas: [
+      'AC 01 — Entre etapas, a continuidade das aprendizagens: do G5 ao 1º ano.',
+      'AC 02 — Aprendizagens em percurso: dos resultados às decisões pedagógicas.',
+    ] },
+    { titulo: 'Conselhos de Classe', documentos: acervo[3] },
+    { titulo: 'Percurso formativo da rede', linhas: [
+      'Plano de Formação do CENPEC — Educação Infantil.',
+      'Plano de Formação do CENPEC — Anos Iniciais, Língua Portuguesa e Matemática.',
+      'Compartilhamento sujeito a autorização.',
+    ] },
+    { titulo: 'Combinados e cronogramas pedagógicos', linhas: ['Recorte do II trimestre de 2026.'],
+      documentos: [['Consultar o recorte da Entrelaços', 'Entrelacos_Combinados_II_Trimestre_2026.pdf']] },
+  ]);
+}
+
+function mostrarRotina() {
+  const [calendario, horarios] = acervo[5];
+  gradeConsulta([
+    { titulo: 'Calendário escolar', documentos: [calendario] },
+    { titulo: 'Horários de funcionamento', linhas: ['Matutino · 07h30 às 12h', 'Vespertino · 13h às 17h30'] },
+    { titulo: 'Horários das turmas', documentos: [horarios] },
+    { titulo: 'Tempos de trabalho pedagógico', linhas: ['Planejamento docente quinzenal.', 'AC semanal.'] },
+  ]);
 }
 
 function mostrarMateriais() {
@@ -413,27 +443,14 @@ function mostrarMateriais() {
     abrir(2);
   };
   conteudo.append(botao('← Voltar aos ambientes', voltar), el('h3', espaco.title));
-  if (consulta === 0) mostrarEstrutura();
-  if (consulta === 1) mostrarEquipe();
-  if (consulta === 3) mostrarTurmas();
-  if (consulta === 4) conteudo.append(el('p', 'Este recorte reúne planejamentos e registros da trajetória da Entrelaços.'));
-  if (consulta === 5) conteudo.append(el('p', 'Consulte o calendário, os horários e a organização do trabalho na escola.'));
-  if (![0, 1, 3].includes(consulta) && espaco.items.length) {
-    const lista = el('ul');
-    espaco.items.forEach(item => lista.append(el('li', item)));
-    conteudo.append(el('p', 'Documentos previstos para este espaço.'), lista);
-  }
-  for (const [titulo, arquivo] of (consulta === 3 ? [] : acervo[consulta] || [])) {
-    const link = el('a', titulo + ' · PDF', 'documento-e4');
-    link.href = 'acervo/' + arquivo;
-    link.target = '_blank';
-    link.rel = 'noopener';
-    conteudo.append(link);
-  }
+  const mostrar = [mostrarEstrutura, mostrarEquipe, mostrarCurriculo, mostrarTurmas, mostrarMemoria, mostrarRotina];
+  if (consulta === 2) conteudo.append(el('p', 'Documentos da rede municipal de Barrocas.'));
+  if ([3, 5].includes(consulta)) conteudo.append(el('p', 'Documentos da escola fictícia Entrelaços.'));
+  mostrar[consulta]();
+  if (consulta === 0) conteudo.append(el('p', 'O Atendimento Educacional Especializado (AEE) será implantado em 2027.'));
   const rodape = el('div', '', 'volta-rodape-e4');
   rodape.append(botao('← Voltar aos ambientes', voltar));
   conteudo.append(rodape);
-
 }
 
 function mostrarPlano() {
