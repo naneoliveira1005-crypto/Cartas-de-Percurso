@@ -112,3 +112,8 @@ header > p:last-of-type { font-size:.95rem; }
 .computador-e4 + button { display:block; margin: .8rem auto; }
 .mensagem-marta { width:min(90vw,48rem); max-width:90vw; max-height:80vh; box-sizing:border-box; overflow:auto; }
 @media(max-width:36rem) { .computador-e4 .tela-email { position:absolute; inset:20% auto auto 39%; width:42%; height:47%; border:0; margin:0; font-size:clamp(.48rem,2vw,.75rem); } }
+header > p:last-of-type { font-size:clamp(1.1rem,2.2vw,1.5rem); font-weight:500; }
+.porta-e4 { position:absolute; inset:0 50% 0 0; background:repeating-linear-gradient(90deg,#362a24 0 10%,#514439 10% 20%); animation:abrir-porta-e4 1.3s ease-in-out both; transform-origin:left; }
+.porta-direita { inset:0 0 0 50%; transform-origin:right; }
+@keyframes abrir-porta-e4 { from { transform:scaleX(1); } to { transform:scaleX(0); } }
+@media (prefers-reduced-motion:reduce) { .porta-e4 { display:none; } }
