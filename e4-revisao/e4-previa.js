@@ -1,4 +1,4 @@
-import { cenas, espacos, movimentos } from './e4-conteudo.js';
+import { cenas, espacos, movimentos } from './e4-conteudo.js?v=recorte';
 
 const abas = ['Sobre o encontro', 'Produção individual', 'Produção coletiva', 'Materiais'];
 const secoes = document.querySelector('#abas');
@@ -375,6 +375,8 @@ function mostrarMateriais() {
   if (consulta === 0) mostrarEstrutura();
   if (consulta === 1) mostrarEquipe();
   if (consulta === 3) mostrarTurmas();
+  if (consulta === 4) conteudo.append(el('p', 'Este recorte reúne planejamentos e registros da trajetória da Entrelaços.'));
+  if (consulta === 5) conteudo.append(el('p', 'Consulte o calendário, os horários e a organização do trabalho na escola.'));
   if (![0, 1, 3].includes(consulta) && espaco.items.length) {
     const lista = el('ul');
     espaco.items.forEach(item => lista.append(el('li', item)));
