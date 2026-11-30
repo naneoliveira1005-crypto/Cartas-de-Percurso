@@ -1105,6 +1105,35 @@ function renderizar() {
   if (aba === 3) mostrarMateriais();
 }
 
+function inserirNossosAcessos(nome) {
+  const plenaria = 'https://meet.google.com/gbh-snbq-mua';
+  const porGrupo = {
+    'Grupo 1': [plenaria, 'https://docs.google.com/document/d/1LFNN1NBnG8U5MAtT8H0EBJ7Bz4nR8J3-2sfs48LdOS0/edit'],
+    'Grupo 2': ['https://meet.google.com/nko-hvyy-cut', 'https://docs.google.com/document/d/16St0z4rNWRC8VilGA-oTcRZ8tFWk5vcu8JPwgnNgiC0/edit'],
+  };
+  const acessos = porGrupo[nome];
+  if (!Array.isArray(acessos)) return;
+  const [sala, planoB] = acessos;
+  const caixa = el('details', '', 'nossos-acessos-e4');
+  const lista = el('ul');
+  for (const [rotulo, url] of [
+    ['Nossa sala de trabalho — Google Meet', sala],
+    ['Retorno à sala principal — plenária', plenaria],
+    ['Plano B — documento de contingência', planoB],
+  ]) {
+    const item = el('li');
+    const link = el('a', rotulo);
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    item.append(link);
+    lista.append(item);
+  }
+  caixa.append(el('summary', 'Nossos acessos'), lista,
+    el('p', 'Use o Plano B somente com orientação da pesquisadora.'));
+  secoes.after(caixa);
+}
+
 async function iniciar() {
   if (!online) { renderizar(); return; }
   conteudo.append(el('p', 'Conferindo seu acesso…'));
@@ -1140,6 +1169,7 @@ async function iniciar() {
         }
       }
     }
+    if (!adminKey && !modoTeste) inserirNossosAcessos(grupo.nome);
     renderizar();
   } catch (erro) {
     const mensagens = {
