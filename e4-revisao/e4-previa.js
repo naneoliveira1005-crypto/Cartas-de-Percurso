@@ -97,11 +97,14 @@ let cena = 0;
 let aberturaConcluida = false;
 
 function entrarNaOficina() {
+  movimento = 0;
+  consultandoDurantePercurso = false;
   aberturaConcluida = true;
   abrir(2);
 }
 
 function reverAbertura() {
+  consultandoDurantePercurso = false;
   cena = 0;
   aberturaConcluida = false;
   abrir(2);
@@ -114,6 +117,7 @@ function mostrarSobre() {
   );
 }
 let movimento = 0;
+let consultandoDurantePercurso = false;
 let consulta = 0;
 
 function el(tag, texto, classe) {
@@ -213,7 +217,7 @@ function mostrarCena() {
   quadro.append(titulo);
   const acoes = el('div', '', 'acoes-nav-e4');
   acoes.append(botao('← Voltar', () => mudarCena(cena - 1), false, cena === 0));
-  const avancar = botao(cena === 2 ? 'Avançar · iniciar percurso coletivo →' : 'Avançar →',
+  const avancar = botao(cena === 2 ? 'Iniciar nosso percurso coletivo' : 'Avançar →',
     () => mudarCena(cena + 1), false, cena === 1);
   if (cena < 3) acoes.append(avancar);
   if (cena === 0 || cena === 3) {
@@ -223,7 +227,25 @@ function mostrarCena() {
     quadro.prepend(fachada);
     if (cena === 3) quadro.classList.add('ambientes-compactos');
     if (cena === 0) quadro.append(el('p', 'Janeiro de 2027'));
-    if (cena === 3) quadro.append(cartoesConsulta(), botao('Chegamos à Entrelaços →', entrarNaOficina));
+    if (cena === 3) {
+      const orientacao = el('div', '', 'orientacao-ambientes-e4');
+      orientacao.append(
+        el('p', 'Antes de organizar o trabalho pedagógico, precisamos conhecer a escola em que vamos atuar.'),
+        el('p', 'Explorem os ambientes, conversem sobre as informações disponíveis e consultem os documentos que considerarem necessários.')
+      );
+      const registro = el('div', '', 'registro-ambientes-e4');
+      const iniciar = botao('Vamos conversar e registrar?', entrarNaOficina);
+      iniciar.classList.add('acao-coletiva-e4');
+      registro.append(iniciar, el('p', 'Os ambientes permanecerão disponíveis durante todo o percurso.'));
+      if (consultandoDurantePercurso) {
+        registro.append(botao('Voltar ao movimento atual', () => {
+          consultandoDurantePercurso = false;
+          aberturaConcluida = true;
+          abrir(2);
+        }));
+      }
+      quadro.append(orientacao, cartoesConsulta(), registro);
+    }
   }
   if (cena === 1) {
     const palco = el('div', '', 'palco-marta');
@@ -478,8 +500,8 @@ function mostrarMateriais() {
   conteudo.append(rodape);
 }
 
-function mostrarPlano() {
-  conteudo.append(el('h3', 'Plano de trabalho da coordenação'));
+function mostrarPlano(destino) {
+  destino.append(el('h3', 'Plano de trabalho da coordenação'));
   plano.forEach((linha, i) => {
     const grupo = el('fieldset');
     const campos = el('div', '', 'linha');
@@ -493,9 +515,9 @@ function mostrarPlano() {
       botao('Subir', () => mover(i - 1), false, i === 0),
       botao('Descer', () => mover(i + 1), false, i === plano.length - 1),
       botao('Remover linha', () => { plano.splice(i, 1); alterado(4); renderizar(); }));
-    conteudo.append(grupo);
+    destino.append(grupo);
   });
-  conteudo.append(botao('Acrescentar linha', () => { plano.push(['', '', '', '']); alterado(4); renderizar(); }));
+  destino.append(botao('Acrescentar linha', () => { plano.push(['', '', '', '']); alterado(4); renderizar(); }));
 }
 
 async function mostrarPainel() {
@@ -546,25 +568,49 @@ async function mostrarPainel() {
 function mostrarMovimento() {
   if (online && adminKey) { void mostrarPainel(); return; }
   const atual = movimentos[movimento];
-  const nav = el('nav');
+  const mudarMovimento = indice => {
+    movimento = indice;
+    abrir(2);
+  };
+  const layout = el('div', '', 'oficina-e4');
+  const nav = el('nav', '', 'movimentos-e4');
   nav.setAttribute('aria-label', 'Movimentos coletivos');
-  movimentos.forEach(({ title }, i) => nav.append(botao((i + 1) + '. ' + title, () => { movimento = i; renderizar(); }, movimento === i)));
-  conteudo.append(nav, el('h3', atual.title));
-  if (atual.context) conteudo.append(el('p', atual.context.replaceAll('  \n', '\n'), 'prosa'));
+  movimentos.forEach(({ title }, i) => nav.append(
+    botao((i + 1) + '. ' + title, () => mudarMovimento(i), movimento === i)
+  ));
+  const escrita = el('section', '', 'escrita-e4');
+  const ferramentas = el('div', '', 'ferramentas-e4');
+  ferramentas.append(botao('Consultar os materiais da escola', () => {
+    consultandoDurantePercurso = true;
+    aberturaConcluida = false;
+    mudarCena(3);
+  }), botao('Precisamos saber mais!', abrirPedido));
+  escrita.append(el('h3', atual.title), ferramentas);
+  if (atual.context) escrita.append(el('p', atual.context.replaceAll('  \n', '\n'), 'prosa'));
   if (atual.questions.length) {
     const perguntas = el('ol');
     atual.questions.forEach(pergunta => perguntas.append(el('li', pergunta)));
-    conteudo.append(perguntas);
+    escrita.append(perguntas);
   }
-  if (movimento === 4) mostrarPlano();
-  atual.fields.forEach((titulo, i) => conteudo.append(campo(titulo, producoes[movimento][i], valor => { producoes[movimento][i] = valor; })));
-  if (online) {
-    const aviso = el('p', mensagens.get(movimento) || '');
-    aviso.id = 'e4-status';
-    aviso.setAttribute('role', 'status');
-    conteudo.append(botao('Salvar produção', () => salvar(movimento)), aviso);
-  }
-  conteudo.append(botao('Consultar os materiais da escola', () => abrir(3)));
+  if (movimento === 4) mostrarPlano(escrita);
+  atual.fields.forEach((titulo, i) => {
+    const registro = campo(titulo, producoes[movimento][i], valor => { producoes[movimento][i] = valor; });
+    registro.classList.add('campo-coletivo-e4');
+    escrita.append(registro);
+  });
+  const aviso = el('p', online ? mensagens.get(movimento) || '' : 'Prévia de revisão. Salvamento online indisponível.', 'status-coletivo-e4');
+  aviso.id = 'e4-status';
+  aviso.setAttribute('role', 'status');
+  if (online) escrita.append(botao('Salvar produção', () => salvar(movimento)));
+  escrita.append(aviso);
+  const navegacao = el('div', '', 'acoes-nav-e4');
+  navegacao.append(
+    botao('← Movimento anterior', () => mudarMovimento(movimento - 1), false, movimento === 0),
+    botao('Próximo movimento →', () => mudarMovimento(movimento + 1), false, movimento === movimentos.length - 1)
+  );
+  escrita.append(navegacao);
+  layout.append(nav, escrita);
+  conteudo.append(layout);
 }
 
 function renderizar() {
@@ -574,9 +620,7 @@ function renderizar() {
   if (aba === 1) conteudo.append(el('p', 'Neste encontro, a produção foi exclusivamente coletiva.'));
   if (aba === 2) {
     if ((online && adminKey) || aberturaConcluida) {
-      if (!(online && adminKey)) conteudo.append(botao('← Voltar aos ambientes', () => { aberturaConcluida = false; mudarCena(3); }));
       mostrarMovimento();
-      conteudo.append(botao('Precisamos saber mais!', abrirPedido));
     } else {
       mostrarCena();
     }
