@@ -168,3 +168,5 @@ header > p:last-of-type { font-size:clamp(1.25rem,2.5vw,1.7rem); color:#173d33; 
 @media(max-width:42rem) { .blocos-consulta { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
 .computador-e4 .imagem-cena { aspect-ratio:833/469; width:100%; height:auto; max-height:none; object-fit:fill; }
+
+.mesa-identificada{position:relative;margin:0;container-type:inline-size}.mesa-identificada .imagem-cena{height:auto;max-height:none;aspect-ratio:1672/941;object-fit:contain}.placa-reuniao{position:absolute;transform:translate(-50%,-50%);width:15%;padding:.28em .12em;text-align:center;background:#fff9e8;color:#153d31;border:1px solid #a98544;border-radius:.18rem;font-size:clamp(.38rem,1.35cqw,.9rem);font-weight:750;line-height:1.12;box-shadow:0 2px 0 #755c37}
