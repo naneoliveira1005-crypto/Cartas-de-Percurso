@@ -203,3 +203,76 @@ dialog p, dialog li, dialog textarea {
     grid-row: 4 !important;
   }
 }
+
+/* Mapas de consulta da Entrelaços. Os cartões continuam sendo elementos details. */
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria, .mapa-e4--rotina) {
+  box-sizing: border-box;
+  max-width: 56rem;
+  padding: clamp(.75rem, 3vw, 2rem);
+  gap: 1rem;
+  border: 1px solid #d4ba78;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(ellipse at top left, #efe4ca, transparent 42%),
+    radial-gradient(ellipse at bottom right, #efe4ca, transparent 42%),
+    #faf6ed;
+}
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria, .mapa-e4--rotina) > .centro-mapa-e4 {
+  position: relative;
+  z-index: 1;
+  border: 2px solid #c69b45;
+  border-radius: 2rem;
+  background: linear-gradient(135deg, #195240, #0b372c);
+  color: #fffaf0;
+  box-shadow: 0 .3rem .7rem #163b2e24;
+}
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria, .mapa-e4--rotina) > .bloco-consulta:nth-of-type(n) {
+  position: relative;
+  z-index: 1;
+  border: 1px solid #c69b45;
+  border-radius: .9rem;
+  background: #fffdf7;
+  box-shadow: 0 .2rem .5rem #533b1514;
+}
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria, .mapa-e4--rotina) > .bloco-consulta > summary {
+  border-radius: inherit;
+  background: linear-gradient(90deg, #174735 70%, #c89c48 70%) center bottom / calc(100% - 1.7rem) .22rem no-repeat;
+  padding-block: .85rem 1rem;
+}
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria, .mapa-e4--rotina) summary::before {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2rem;
+  height: 2rem;
+  border-radius: .45rem;
+  background: #174735;
+  color: #ffe2a1;
+}
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria, .mapa-e4--rotina) summary:focus-visible {
+  outline: 3px solid #174735;
+  outline-offset: 3px;
+}
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria, .mapa-e4--rotina) summary:hover {
+  background-color: #f3ead5;
+}
+@media (min-width: 38rem) {
+  .mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria, .mapa-e4--rotina) {
+    position: relative;
+  }
+  .mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria, .mapa-e4--rotina)::before {
+    content: '';
+    position: absolute;
+    inset: 3.4rem 25%;
+    pointer-events: none;
+    background: linear-gradient(#c69b45, #c69b45) center / 2px 100% no-repeat;
+  }
+  .mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--memoria, .mapa-e4--rotina) > .centro-mapa-e4::before {
+    content: '';
+    position: absolute;
+    inset-inline: -1.1rem;
+    height: 2px;
+    top: 50%;
+    z-index: -1;
+    background: linear-gradient(to right, #c69b45 1rem, transparent 1rem calc(100% - 1rem), #c69b45 calc(100% - 1rem));
+  }
+}
