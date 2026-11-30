@@ -235,12 +235,19 @@ function mostrarCena() {
     computador.append(imagemCena('marta-mesa', 'Marta, de costas, digita no computador'));
     const email = el('article', '', 'email-e4 tela-email');
     email.setAttribute('aria-label', 'Mensagem de Marta');
-    email.tabIndex = 0;
+    email.classList.add('compositor-email');
     const mensagem = el('dialog', '', 'mensagem-marta');
     const fechar = botao('Fechar e-mail', () => mensagem.close());
     mensagem.append(el('h3', cenas[3][0]), el('p', 'Marta · Direção escolar → Maria e Luísa'),
       el('p', cenas[3][1], 'prosa'), fechar);
-    email.append(el('p', 'Marta → Maria e Luísa'), el('strong', cenas[3][0]));
+    const camposEmail = el('dl', '', 'campos-email');
+    for (const [rotulo, valor] of [['De', 'Marta · Direção escolar'], ['Para', 'Maria e Luísa'], ['Assunto', cenas[3][0]]]) {
+      camposEmail.append(el('dt', rotulo), el('dd', valor));
+    }
+    const aberturaEmail = cenas[3][1].split('\n\n').slice(0, 2).join('\n\n');
+    const rascunho = el('p', aberturaEmail, 'rascunho-email');
+    rascunho.setAttribute('aria-label', aberturaEmail);
+    email.append(el('strong', 'Nova mensagem', 'barra-compositor'), camposEmail, rascunho);
     const ler = botao('Ler e-mail completo', () => mensagem.showModal());
     quadro.append(mensagem);
     computador.append(email);
@@ -253,6 +260,18 @@ function mostrarCena() {
       if (!quadro.isConnected || !destino.hidden) return;
       palco.hidden = true;
       destino.hidden = false;
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const caracteres = Array.from(aberturaEmail);
+        const inicio = performance.now();
+        function digitar(agora) {
+          if (!rascunho.isConnected) return;
+          const posicao = Math.min(caracteres.length, Math.floor((agora - inicio) / 24));
+          rascunho.textContent = caracteres.slice(0, posicao).join('');
+          if (posicao < caracteres.length) requestAnimationFrame(digitar);
+        }
+        rascunho.textContent = '';
+        requestAnimationFrame(digitar);
+      }
       avancar.disabled = false;
     };
     function ouvir() {
