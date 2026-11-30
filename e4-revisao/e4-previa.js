@@ -280,6 +280,7 @@ function mostrarCena() {
   }
   if (cena === 2) {
     quadro.classList.add('reuniao-central');
+    quadro.append(el('p', 'Equipe gestora · Direção, vice-direção e coordenação pedagógica', 'subtitulo-reuniao'));
     quadro.append(imagemCena('reuniao', 'Marta, Maria, Luísa e as duas vice-diretoras conversam à mesa'));
     const fala = el('details', '', 'fala-reuniao');
     fala.append(el('summary', 'Ler a fala de Marta'), el('p', cenas[5][1], 'prosa'));
@@ -326,12 +327,18 @@ function mostrarEstrutura() {
     item.append(el('strong', valor), el('span', legenda));
     indicadores.append(item);
   }
-  const locais = ['14 salas de aula','2 salas de AEE','Biblioteca','Quadra esportiva','Parque infantil','Pátio coberto','Cozinha','Refeitório','Banheiros','Secretaria escolar','Sala das professoras','Sala da direção','Sala das vice-diretoras','Sala da coordenação pedagógica','Depósito'];
+  const locais = ['14 salas de aula','2 salas de AEE','Biblioteca','Quadra esportiva','Parque infantil','Pátio coberto','Cozinha','Refeitório','Banheiros','Secretaria escolar','Sala das professoras','Sala da direção','Sala das vice-diretoras','Sala da coordenação pedagógica','Depósito','Sala de reuniões'];
   const grade = el('div', '', 'grade-estrutura');
   locais.forEach((local, i) => {
     const cartao = el('figure');
     const foto = el('div', '', 'foto-estrutura');
-    foto.style.backgroundPosition = (i % 3) * 50 + '% ' + Math.floor(i / 3) * 25 + '%';
+    const atualizada = [10, 9, 12, 13, 15].indexOf(i);
+    if (atualizada >= 0) {
+      foto.classList.add('foto-estrutura-atualizada');
+      foto.style.backgroundPosition = (atualizada % 3) * 50 + '% ' + Math.floor(atualizada / 3) * 100 + '%';
+    } else {
+      foto.style.backgroundPosition = (i % 3) * 50 + '% ' + Math.floor(i / 3) * 25 + '%';
+    }
     cartao.append(foto, el('figcaption', local));
     grade.append(cartao);
   });
@@ -371,7 +378,11 @@ function mostrarTurmas() {
 
 function mostrarMateriais() {
   const espaco = espacos[consulta];
-  conteudo.append(cartoesConsulta(), el('h3', espaco.title));
+  conteudo.append(botao('← Voltar aos ambientes', () => {
+    cena = 3;
+    aberturaConcluida = false;
+    abrir(2);
+  }), el('h3', espaco.title));
   if (consulta === 0) mostrarEstrutura();
   if (consulta === 1) mostrarEquipe();
   if (consulta === 3) mostrarTurmas();
@@ -389,11 +400,7 @@ function mostrarMateriais() {
     link.rel = 'noopener';
     conteudo.append(link);
   }
-  conteudo.append(botao('Voltar aos ambientes', () => {
-    cena = 3;
-    aberturaConcluida = false;
-    abrir(2);
-  }));
+
 }
 
 function mostrarPlano() {
