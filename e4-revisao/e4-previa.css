@@ -132,3 +132,8 @@ header > p:last-of-type { font-size:clamp(1.25rem,2.5vw,1.7rem); color:#173d33; 
 .palco-marta[hidden], .destino-marta[hidden] { display:none; }
 .computador-e4 .compositor-email { container-type:inline-size; }
 .compositor-email .barra-compositor, .compositor-email .campos-email, .compositor-email .rascunho-email { font-size:clamp(.5rem,4cqw,1rem); }
+.palco-marta img:first-child { animation:none; }
+.palco-marta .marta-entra { position:absolute; inset:0; animation: entrada-marta 5.6s ease both; }
+@keyframes entrada-marta { 0%,30% { opacity:0; } 48%,100% { opacity:1; } }
+.balao-marta { position:absolute; inset:auto 4% 5% auto; max-width:70%; margin:0; padding:.55em .85em; border-radius:.9em .9em 0 .9em; background:#fffdf8; color:#173d33; box-shadow:0 2px 12px #0003; font-weight:650; }
+.computador-e4 .compositor-email { inset:21% auto auto 40%; width:40%; height:46%; transform:none; }
