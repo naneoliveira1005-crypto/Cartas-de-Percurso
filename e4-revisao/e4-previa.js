@@ -262,7 +262,7 @@ function mostrarCena() {
     quadro.append(el('p', 'Equipe gestora · Direção, vice-direção e coordenação pedagógica', 'subtitulo-reuniao'));
     const mesaReuniao = el('figure', '', 'mesa-identificada');
     mesaReuniao.append(imagemCena('reuniao', 'Cinco educadoras reunidas, cada uma com um caderno ou agenda na mão'));
-    for (const [nome, x, y] of [['Vice-diretora',27,71],['Marta · Diretora',33,56],['Maria · Coordenadora',50,67],['Luísa · Coordenadora',65,56],['Vice-diretora',74,71]]) {
+    for (const [nome, x, y] of [['Maura · Vice-diretora do matutino',27,71],['Marta · Diretora',33,56],['Maria · Coordenadora',50,67],['Luísa · Coordenadora',65,56],['Shisley · Vice-diretora do vespertino',74,71]]) {
       const placa = el('span', nome, 'placa-reuniao');
       placa.style.left = x + '%';
       placa.style.top = y + '%';
@@ -346,7 +346,7 @@ function retratoEquipe(indice, legenda) {
 function mostrarEquipe() {
   const lista = el('div', '', 'blocos-consulta');
   const gestao = painelConsulta('Equipe gestora');
-  gestao.append(retratoEquipe(0, 'Marta, diretora, com Sílvia e Denise, vice-diretoras.'));
+  gestao.append(retratoEquipe(0, 'Marta, diretora, com Maura, vice-diretora do matutino, e Shisley, vice-diretora do vespertino.'));
 
   const coordenacao = painelConsulta('Coordenação pedagógica');
   coordenacao.append(retratoEquipe(1, 'Maria · Coordenadora pedagógica'),
