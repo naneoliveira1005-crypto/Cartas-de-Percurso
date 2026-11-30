@@ -231,7 +231,9 @@ function mostrarCena() {
     const texto = 'Bem-vindas à Entrelaços! Venham comigo!';
     const porta = imagemCena('marta-abrindo', 'Marta abre a porta da Entrelaços');
     chegada.classList.add('marta-entra');
-    palco.append(porta, chegada, el('blockquote', texto, 'balao-marta'));
+    const antes = imagemCena('marta-na-macaneta', 'Marta segura a maçaneta com a porta ainda fechada.');
+    porta.classList.add('marta-abre');
+    palco.append(antes, porta, chegada, el('blockquote', texto, 'balao-marta'));
     quadro.append(palco);
     const computador = el('div', '', 'computador-e4');
     const fotoEmail = el('img', '', 'imagem-cena');
@@ -254,8 +256,7 @@ function mostrarCena() {
       destino.hidden = false;
       avancar.disabled = false;
     };
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(mostrarMesa);
-    else setTimeout(mostrarMesa, 5600);
+    setTimeout(mostrarMesa, 9500);
   }
   if (cena === 2) {
     quadro.classList.add('reuniao-central');

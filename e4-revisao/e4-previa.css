@@ -199,3 +199,11 @@ header > p:last-of-type { font-size:clamp(1.25rem,2.5vw,1.7rem); color:#173d33; 
   .mapa-e4 > * { grid-area: auto !important; }
   .mapa-e4 .centro-mapa-e4 { grid-column: 1 / -1; max-width: 19rem; justify-self: center; }
 }
+
+.palco-marta .marta-abre { position:absolute; inset:0; animation: porta-marta 9.5s linear both; }
+.palco-marta .marta-entra { animation: entrada-marta 9.5s linear both; }
+@keyframes porta-marta { 0%, 20% { opacity:0; } 39%, 100% { opacity:1; } }
+@keyframes entrada-marta { 0%, 56% { opacity:0; } 72%,100% { opacity:1; } }
+@media (prefers-reduced-motion:reduce) {
+  .palco-marta .marta-entra { display:none; }
+}
