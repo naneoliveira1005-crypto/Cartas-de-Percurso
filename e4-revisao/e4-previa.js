@@ -346,7 +346,13 @@ function retratoEquipe(indice, legenda) {
 function mostrarEquipe() {
   const lista = el('div', '', 'blocos-consulta');
   const gestao = painelConsulta('Equipe gestora');
-  gestao.append(retratoEquipe(0, 'Marta, diretora, com Maura, vice-diretora do matutino, e Shisley, vice-diretora do vespertino.'));
+  const retratoGestao = el('figure', '', 'retrato-equipe');
+  const fotoGestao = el('img', '', 'imagem-cena');
+  fotoGestao.src = 'equipe-gestora-em-pe.webp';
+  fotoGestao.alt = 'Maura, Marta e Shisley em pé, lado a lado.';
+  retratoGestao.append(fotoGestao, el('figcaption',
+    'Da esquerda para a direita: Maura, vice-diretora do matutino; Marta, diretora; Shisley, vice-diretora do vespertino.'));
+  gestao.append(retratoGestao);
 
   const coordenacao = painelConsulta('Coordenação pedagógica');
   coordenacao.append(retratoEquipe(1, 'Maria · Coordenadora pedagógica'),
