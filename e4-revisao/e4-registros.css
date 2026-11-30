@@ -40,27 +40,38 @@
 body > dialog { max-height: 85dvh; overflow: auto; }
 .titulo-registros-e4 { margin-block: .9rem .4rem; color: #174937; font-size: 1.15rem; }
 
-.mapa-e4.mapa-e4--memoria {
+.mapa-e4:is(.mapa-e4--memoria, .mapa-e4--curriculo, .mapa-e4--criancas, .mapa-e4--rotina) {
   grid-template-areas: none;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   align-items: start;
   gap: .7rem;
   margin: .75rem auto;
 }
-.mapa-e4--memoria .centro-mapa-e4 {
+:is(.mapa-e4--memoria, .mapa-e4--curriculo, .mapa-e4--criancas, .mapa-e4--rotina) .centro-mapa-e4 {
   grid-area: auto;
   grid-column: 1 / -1 !important;
   max-width: none;
   aspect-ratio: auto;
   padding: .55rem .85rem;
 }
-.mapa-e4--memoria .bloco-consulta { background: #eaf2e8; border-color: #77937a; }
-.mapa-e4--memoria .bloco-consulta:nth-of-type(2) { background: #fff1d9; border-color: #a88140; }
-.mapa-e4--memoria .bloco-consulta:nth-of-type(3) { background: #ecf2f9; border-color: #7593ad; }
-.mapa-e4--memoria .bloco-consulta:nth-of-type(4) { background: #f7e9ed; border-color: #aa7b88; }
-.mapa-e4--memoria .bloco-consulta:nth-of-type(5) { background: #f0eafa; border-color: #947ba9; }
-.mapa-e4--memoria summary { min-height: 0; padding: .65rem; }
-.mapa-e4--memoria .bloco-consulta > :not(summary) { margin: .45rem 0; }
+:is(.mapa-e4--memoria, .mapa-e4--curriculo, .mapa-e4--criancas, .mapa-e4--rotina) .bloco-consulta { background: #eaf2e8; border-color: #77937a; }
+:is(.mapa-e4--memoria, .mapa-e4--curriculo, .mapa-e4--criancas, .mapa-e4--rotina) .bloco-consulta:nth-of-type(2) { background: #fff1d9; border-color: #a88140; }
+:is(.mapa-e4--memoria, .mapa-e4--curriculo, .mapa-e4--criancas, .mapa-e4--rotina) .bloco-consulta:nth-of-type(3) { background: #ecf2f9; border-color: #7593ad; }
+:is(.mapa-e4--memoria, .mapa-e4--curriculo, .mapa-e4--criancas, .mapa-e4--rotina) .bloco-consulta:nth-of-type(4) { background: #f7e9ed; border-color: #aa7b88; }
+:is(.mapa-e4--memoria, .mapa-e4--curriculo, .mapa-e4--criancas, .mapa-e4--rotina) .bloco-consulta:nth-of-type(5) { background: #f0eafa; border-color: #947ba9; }
+:is(.mapa-e4--memoria, .mapa-e4--curriculo, .mapa-e4--criancas, .mapa-e4--rotina) summary { min-height: 0; padding: .65rem; }
+:is(.mapa-e4--memoria, .mapa-e4--curriculo, .mapa-e4--criancas, .mapa-e4--rotina) .bloco-consulta > :not(summary) { margin: .45rem 0; }
+
+/* Os cartões seguem a ordem de leitura, sem as áreas fixas do mapa anterior. */
+.mapa-e4:is(.mapa-e4--curriculo, .mapa-e4--criancas, .mapa-e4--rotina) > .bloco-consulta {
+  grid-area: auto !important;
+}
+.mapa-e4:is(.mapa-e4--criancas, .mapa-e4--rotina) > img.centro-mapa-e4 {
+  height: clamp(5rem, 12vw, 8rem);
+  object-fit: contain;
+  background: #eef2ec;
+  padding: .25rem;
+}
 
 .porta-em-sequencia img:nth-child(2) { animation-name: e4-porta-em-movimento; }
 .porta-em-sequencia img:nth-child(3) { animation-name: e4-porta-aberta; }
