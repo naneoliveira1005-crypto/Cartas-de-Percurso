@@ -183,7 +183,7 @@ function mostrarSobre() {
 let movimento = 0;
 let mensagemPlanoLida = false;
 const modosDeProducao = new Map();
-let grupoSimulado = 'Grupo 1';
+let grupoSimulado = (modoTeste || !online) && new URLSearchParams(location.search).get('grupo') === '2' ? 'Grupo 2' : 'Grupo 1';
 let consultandoDurantePercurso = false;
 let consulta = 0;
 
