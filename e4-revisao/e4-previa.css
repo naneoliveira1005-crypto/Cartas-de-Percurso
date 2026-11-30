@@ -124,3 +124,11 @@ header > p:last-of-type { font-size:clamp(1.1rem,2.2vw,1.5rem); font-weight:500;
 .campos-email dt { color:#48665d; }
 .compositor-email .rascunho-email { margin:.55em .8em; line-height:1.25; white-space:pre-line; }
 .rascunho-email::after { content:'▏'; color:#2e6654; }
+header > p:last-of-type { font-size:clamp(1.25rem,2.5vw,1.7rem); color:#173d33; font-weight:600; }
+.mensagem-marta .prosa { text-align:justify; hyphens:auto; }
+.computador-e4 .compositor-email { top:20%; left:39%; width:41%; height:48%; margin:0; padding:0; border-radius:.2rem; transform:skew(-4deg,-1deg); overflow:hidden; }
+.compositor-email .rascunho-email { overflow-wrap:anywhere; }
+@media(max-width:36rem) { .computador-e4 .compositor-email { font-size:clamp(.43rem,1.65vw,.67rem); } }
+.palco-marta[hidden], .destino-marta[hidden] { display:none; }
+.computador-e4 .compositor-email { container-type:inline-size; }
+.compositor-email .barra-compositor, .compositor-email .campos-email, .compositor-email .rascunho-email { font-size:clamp(.5rem,4cqw,1rem); }
