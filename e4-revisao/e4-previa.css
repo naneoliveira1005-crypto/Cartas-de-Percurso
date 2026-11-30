@@ -1,0 +1,45 @@
+:root { color-scheme: light; font: 100%/1.55 system-ui, sans-serif; color: #173d33; background: #f8f6ef; }
+body { margin: 0; }
+main { max-width: 68rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+header { background: #153c32; color: white; padding: clamp(1rem, 4vw, 3rem); border-bottom: 5px solid #c4a25e; border-radius: .5rem; }
+h1, h2, h3 { font-family: Georgia, serif; line-height: 1.15; }
+h1 { font-size: clamp(2.4rem, 7vw, 4.6rem); margin: .35em 0; }
+nav, .acoes { display: flex; flex-wrap: wrap; gap: .55rem; margin-block: 1rem; }
+button { font: inherit; cursor: pointer; background: white; color: #173d33; border: 1px solid #899a8c; border-radius: .4rem; padding: .45rem .75rem; }
+button[aria-current="true"] { background: #173d33; color: white; }
+button:disabled { opacity: .55; cursor: default; }
+section { background: white; padding: clamp(1rem, 3vw, 2rem); border-radius: .5rem; }
+.prosa { white-space: pre-line; }
+label { display: block; font-weight: 600; }
+textarea { display: block; width: 100%; box-sizing: border-box; min-height: 6rem; margin: .4rem 0 1rem; font: inherit; }
+fieldset { min-width: 0; margin: 1rem 0; }
+.linha { display: grid; gap: .75rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 42rem) { .linha { grid-template-columns: 1fr; } }
+header { background: linear-gradient(120deg,#153c32,#235b48); }
+.foto-e4 { position:relative; overflow:hidden; border-radius:.65rem; background:#e6decb; }
+.foto-e4 img { position:absolute; max-width:none; display:block; }
+.cena-e4, .email-e4 { max-width: 54rem; margin-block: 1rem; }
+.cena-e4 .foto-e4 { max-width: 48rem; }
+.cena-e4 .foto-e4:has(img[alt="Diretora Marta"]) { max-width: 20rem; }
+.email-e4 { border:1px solid #dbd0b8; padding: clamp(1rem,4vw,2rem); border-radius:.75rem; background:#f9f5eb; }
+.email-campo { padding:.35rem .65rem; margin:.4rem 0; background:white; border-radius:.3rem; }
+.cartoes-e4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(8rem,1fr)); }
+.cartoes-e4 button { padding:.35rem; min-width:0; }
+.cartoes-e4 strong { display:block; padding:.45rem .15rem; }
+.ajuda-e4 { background:#f2e5c6; border-color:#b89552; }
+dialog { max-width:min(32rem,85vw); border:1px solid #b89552; border-radius:.65rem; color:inherit; }
+dialog::backdrop { background:#142d27a0; }
+.chegada-entrelacos .chegada-marta {
+  width: clamp(6rem, 24%, 10rem);
+  margin: -.8rem 0 0 clamp(1rem, 6%, 4rem);
+  border: .2rem solid #fff;
+  box-shadow: 0 .25rem 1rem #173d3326;
+  animation: chegada-marta .55s ease-out both;
+}
+@keyframes chegada-marta {
+  from { opacity: 0; transform: translateX(-1rem); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chegada-entrelacos .chegada-marta { animation: none; }
+}

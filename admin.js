@@ -201,6 +201,7 @@ function modulosDoPainel(){
 }
 function render(){
  app=montarPainel({modulos:modulosDoPainel(),selecionado:encontroAtual,nome:'Nanny Oliveira',pesquisadora:true,navegar:id=>{veioDeNovidade=false;encontroAtual=id;abaAtual=id==='e1'?'sobre':id==='perfil'?'perfis':'atividade';render();},sair:sairPainel});
+ if(encontroAtual==='e4'){location.assign('e4-revisao/');return;}
  if(encontroAtual==='relatoria'){abrirRelatoria(app);return;}
  if(encontroAtual==='mapa'){app.append(montarMapaPorEscrito(()=>{encontroAtual='e23';render();}));return;}
  if(encontroAtual==='e23'){
