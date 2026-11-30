@@ -540,3 +540,10 @@ h1,h2,h3,h4{
  .dashboard .percurso-acoes-final{margin:18px 0 0;padding:10px 0 4px}
 }
 
+
+/* Textos corridos e campos de produção do Por Escrito. */
+main p, main li, main blockquote, main textarea,
+dialog p, dialog li, dialog textarea {
+  text-align: justify;
+  hyphens: auto;
+}
