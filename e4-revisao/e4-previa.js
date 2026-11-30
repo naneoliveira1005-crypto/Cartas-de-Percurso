@@ -361,7 +361,12 @@ function mostrarEquipe() {
     el('p','Luísa chega em 2027 com experiência de docência e coordenação pedagógica. Acompanha 3º, 4º e 5º ano: 12 turmas e 300 crianças.'));
 
   const docentes = painelConsulta('Equipe docente');
-  docentes.append(retratoEquipe(3, 'Professoras e professores da Entrelaços'),
+  const retratoDocente = el('figure', '', 'retrato-equipe');
+  const fotoDocente = el('img', '', 'imagem-cena');
+  fotoDocente.src = 'professoras-entrelacos.webp';
+  fotoDocente.alt = 'Professoras da Entrelaços reunidas no pátio da escola.';
+  retratoDocente.append(fotoDocente, el('figcaption', 'Professoras da Entrelaços'));
+  docentes.append(retratoDocente,
     el('p','Beatriz e Camila integram o AEE, com 40 horas cada.'),
     documentoConsulta('Consultar a lotação docente por turma e os horários · PDF', 'Entrelacos_Quadro_Professoras_Horarios_2027_Revisado.pdf'));
 
@@ -373,14 +378,24 @@ function mostrarEquipe() {
   conteudo.append(lista);
 }
 
-function gradeConsulta(cartoes) {
+function fotoMapa(arquivo, descricao) {
+  const imagem = el('img', '', 'centro-mapa-e4');
+  imagem.src = arquivo;
+  imagem.alt = descricao;
+  return imagem;
+}
+
+function gradeConsulta(cartoes, mapa) {
   const grade = el('div', '', 'blocos-consulta e4-grade-documentos');
-  for (const { titulo, linhas = [], documentos = [] } of cartoes) {
+  grade.classList.add('mapa-e4', 'mapa-e4--' + mapa.tipo);
+  if (mapa.centro) grade.append(mapa.centro);
+  for (const [indice, { titulo, linhas = [], documentos = [] }] of cartoes.entries()) {
     const cartao = painelConsulta(titulo);
     for (const linha of linhas) cartao.append(el('p', linha));
     for (const [rotulo, arquivo] of documentos) {
       cartao.append(documentoConsulta(rotulo + ' · PDF', arquivo));
     }
+    cartao.style.gridArea = 'item' + (indice + 1);
     grade.append(cartao);
   }
   conteudo.append(grade);
@@ -403,7 +418,7 @@ function mostrarCurriculo() {
     { titulo: 'Organização institucional da rede', documentos: [['Lei Municipal nº 537/2026', 'Lei-Municipal-537-2026.pdf']] },
     { titulo: 'Avaliação e percurso escolar', documentos: [['Portaria SME nº 003/2024', 'Portaria-SME-003-2024.pdf']] },
     { titulo: 'Computação na Educação Básica', documentos: [['Resolução CME nº 01/2024', 'Resolucao-CME-01-2024.pdf']] },
-  ]);
+  ], { tipo: 'curriculo' });
 }
 
 function mostrarTurmas() {
@@ -419,7 +434,7 @@ function mostrarTurmas() {
         'Matutino: turmas A e B. Vespertino: turmas C e D.'],
       documentos: [['Consultar caracterizações e registros de aprendizagem de 2026', arquivo]],
     };
-  }));
+  }), { tipo: 'criancas', centro: fotoMapa('grupo-criancas.webp', 'Crianças da Educação Infantil e dos Anos Iniciais juntas no pátio.') });
 }
 
 function mostrarMemoria() {
@@ -431,7 +446,7 @@ function mostrarMemoria() {
     { titulo: 'Percurso formativo da rede', linhas: ['Referências da formação prevista para 2026.'], documentos: [["Plano de Formação do CENPEC — Educação Infantil","CENPEC-Plano-Formacao-Educacao-Infantil.pdf"],["Plano de Formação do CENPEC — Anos Iniciais, Língua Portuguesa e Matemática","CENPEC-Plano-Formacao-Anos-Iniciais-LP-Matematica.pdf"]] },
     { titulo: 'Combinados e cronogramas pedagógicos', linhas: ['Recorte do II trimestre de 2026.'],
       documentos: [['Consultar o recorte da Entrelaços', 'Entrelacos_Combinados_II_Trimestre_2026.pdf']] },
-  ]);
+  ], { tipo: 'memoria', centro: el('div', 'Memória de 2026', 'centro-mapa-e4 centro-mapa-e4--texto') });
 }
 
 function mostrarRotina() {
@@ -441,7 +456,7 @@ function mostrarRotina() {
     { titulo: 'Horários de funcionamento', linhas: ['Matutino · 07h30 às 12h', 'Vespertino · 13h às 17h30'] },
     { titulo: 'Horários das turmas', documentos: [horarios] },
     { titulo: 'Tempos de trabalho pedagógico', linhas: ['Planejamento docente quinzenal.', 'AC semanal.'] },
-  ]);
+  ], { tipo: 'rotina', centro: fotoMapa('cotidiano-escolar.webp', 'Agenda, materiais escolares e relógio na sala de aula.') });
 }
 
 function mostrarMateriais() {

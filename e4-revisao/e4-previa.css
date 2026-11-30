@@ -183,3 +183,19 @@ header > p:last-of-type { font-size:clamp(1.25rem,2.5vw,1.7rem); color:#173d33; 
 .e4-grade-documentos details[open] summary::before { content:'−'; }
 .e4-grade-documentos a { overflow-wrap:anywhere; }
 .subtitulo-memoria { font-style:italic; }
+
+.mapa-e4 { max-width: 62rem; margin: 1.5rem auto; }
+.centro-mapa-e4 { grid-area: centro; display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid #a78036; border-radius: 1rem; }
+.centro-mapa-e4--texto { display: grid; place-items: center; padding: 1rem; background: #153b2d; color: #fff9e8; text-align: center; font: 700 clamp(1.2rem, 3vw, 2rem) Georgia, serif; }
+@media (min-width: 761px) {
+  .mapa-e4 { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; }
+  .mapa-e4--curriculo { grid-template-areas: 'item2 . item3' '. item1 .' 'item4 . item5'; }
+  .mapa-e4--criancas { grid-template-areas: 'item1 item2 item3' 'item4 centro item5' 'item6 . item7'; }
+  .mapa-e4--memoria { grid-template-areas: 'item1 . item2' 'item3 centro item4' '. item5 .'; }
+  .mapa-e4--rotina { grid-template-areas: 'item1 . item2' '. centro .' 'item3 . item4'; }
+}
+@media (max-width: 760px) {
+  .mapa-e4 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+  .mapa-e4 > * { grid-area: auto !important; }
+  .mapa-e4 .centro-mapa-e4 { grid-column: 1 / -1; max-width: 19rem; justify-self: center; }
+}
