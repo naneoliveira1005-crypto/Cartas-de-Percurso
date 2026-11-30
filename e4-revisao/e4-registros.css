@@ -276,3 +276,49 @@ dialog p, dialog li, dialog textarea {
     background: linear-gradient(to right, #c69b45 1rem, transparent 1rem calc(100% - 1rem), #c69b45 calc(100% - 1rem));
   }
 }
+
+/* Em telas estreitas, os mesmos conteúdos ficam nos cartões em coluna. */
+.mapa-ilustrado-e4 { display: none; }
+@media (min-width: 44rem) {
+  .mapa-ilustrado-e4.arte-carregada {
+    display: block;
+    position: relative;
+    max-width: 66rem;
+    margin: 1rem auto;
+    isolation: isolate;
+  }
+  .mapa-ilustrado-e4.arte-carregada + .mapa-e4 { display: none; }
+  .mapa-ilustrado-e4 > img { display: block; width: 100%; height: auto; }
+  .mapa-ilustrado-e4 > button.area-mapa-e4 {
+    position: absolute;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 1rem;
+    background: transparent;
+    box-shadow: none;
+    cursor: pointer;
+  }
+  .mapa-ilustrado-e4 > button.area-mapa-e4:hover,
+  .mapa-ilustrado-e4 > button.area-mapa-e4:focus-visible {
+    outline: 3px solid #17543d;
+    outline-offset: 2px;
+    background: #c7a44922;
+  }
+}
+.consulta-ilustrada-e4 {
+  box-sizing: border-box;
+  width: min(34rem, calc(100% - 2rem));
+  max-height: 85vh;
+  overflow: auto;
+  padding: 1.25rem;
+  border: 1px solid #b89143;
+  border-radius: 1rem;
+  background: #fffaf0;
+  color: #153b2d;
+}
+.consulta-ilustrada-e4::backdrop { background: #102e24aa; }
+.consulta-ilustrada-e4 > a { display: block; margin-block: .6rem; overflow-wrap: anywhere; }
+.consulta-ilustrada-e4 > button { margin-top: .65rem; }

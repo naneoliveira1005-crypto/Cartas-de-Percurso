@@ -543,6 +543,52 @@ function fotoMapa(arquivo, descricao) {
   return imagem;
 }
 
+const areasDosMapas = {
+  curriculo: [[115,132,573,229], [759,132,621,229], [22,444,419,255], [1004,444,420,255], [424,742,598,228]],
+  memoria: [[115,132,573,229], [759,132,621,229], [22,444,419,255], [1004,444,420,255], [424,742,598,228]],
+  rotina: [[81,135,607,244], [758,135,612,244], [81,713,610,245], [755,713,616,245]],
+};
+
+function inserirMapaIlustrado(tipo, grade) {
+  const areas = areasDosMapas[tipo];
+  const cartoes = Array.from(grade.querySelectorAll('details'));
+  if (!areas || areas.length !== cartoes.length) return;
+
+  const mapa = el('div', '', 'mapa-ilustrado-e4');
+  const arte = el('img');
+  arte.alt = '';
+  arte.width = 1448;
+  arte.height = 1086;
+  mapa.append(arte);
+  const dialogo = el('dialog', '', 'consulta-ilustrada-e4');
+  dialogo.setAttribute('aria-labelledby', 'titulo-consulta-ilustrada');
+  mapa.append(dialogo);
+  areas.forEach(([x, y, largura, altura], indice) => {
+    const cartao = cartoes[indice];
+    const [resumo, ...conteudos] = cartao.children;
+    const area = botao('', () => {
+      const titulo = el('h4', resumo.textContent);
+      titulo.id = 'titulo-consulta-ilustrada';
+      dialogo.replaceChildren(titulo, ...conteudos.map(item => item.cloneNode(true)),
+        botao('Fechar', () => dialogo.close()));
+      dialogo.showModal();
+    });
+    area.className = 'area-mapa-e4';
+    area.setAttribute('aria-label', resumo.textContent);
+    area.setAttribute('aria-haspopup', 'dialog');
+    Object.assign(area.style, {
+      left: x / 1448 * 100 + '%',
+      top: y / 1086 * 100 + '%',
+      width: largura / 1448 * 100 + '%',
+      height: altura / 1086 * 100 + '%',
+    });
+    mapa.append(area);
+  });
+  arte.addEventListener('load', () => mapa.classList.add('arte-carregada'), { once: true });
+  arte.src = 'mapa-' + tipo + '.webp';
+  grade.before(mapa);
+}
+
 function gradeConsulta(cartoes, mapa) {
   const grade = el('div', '', 'blocos-consulta e4-grade-documentos');
   grade.classList.add('mapa-e4', 'mapa-e4--' + mapa.tipo);
@@ -557,6 +603,7 @@ function gradeConsulta(cartoes, mapa) {
     grade.append(cartao);
   }
   conteudo.append(grade);
+  inserirMapaIlustrado(mapa.tipo, grade);
 }
 
 function mostrarCurriculo() {
