@@ -108,10 +108,7 @@ function reverAbertura() {
 }
 
 function mostrarSobre() {
-  const capa = foto('fachada', 'Fachada da Entrelaços');
-  capa.classList.add('miniatura-e4');
   conteudo.append(
-    capa,
     el('p', '30/11/2026 · 13h30 às 17h'),
     el('p', 'Neste encontro, vocês vão conhecer a Escola Municipal Entrelaços de Barrocas, consultar os documentos da escola e construir em grupo uma proposta de trabalho da coordenação pedagógica.')
   );
@@ -206,7 +203,7 @@ function mudarCena(indice) {
 }
 
 const titulosCenas = [
-  'Bem-vindas à Entrelaços!', 'Marta recebe as participantes',
+  'Bem-vindas à Entrelaços!', 'Marta chega à Entrelaços',
   'O e-mail de Marta', 'A primeira reunião na Entrelaços', 'Conhecendo a Entrelaços',
 ];
 
@@ -220,7 +217,11 @@ function mostrarCena() {
     cena === 4 ? entrarNaOficina : () => mudarCena(cena + 1), false, cena === 1);
   acoes.append(avancar);
   if (cena === 0 || cena === 4) {
-    quadro.prepend(imagemCena('fachada', 'Fachada da Escola Municipal Entrelaços de Barrocas'));
+    const fachada = el('figure', '', 'fachada-identificada');
+    fachada.append(imagemCena('fachada', 'Fachada da escola'),
+      el('figcaption', 'Escola Municipal Entrelaços de Barrocas'));
+    quadro.prepend(fachada);
+    if (cena === 4) quadro.classList.add('ambientes-compactos');
     if (cena === 0) quadro.append(el('p', 'Janeiro de 2027'));
     if (cena === 4) quadro.append(cartoesConsulta());
   }
@@ -230,7 +231,7 @@ function mostrarCena() {
     const mesa = imagemCena('marta-mesa', 'Marta sentada à mesa na direção');
     mesa.classList.add('marta-mesa');
     palco.append(chegada, mesa);
-    quadro.append(palco, el('blockquote', 'Bem-vindas à Entrelaços! Mais um ano começando na nossa escola. Venham comigo!'));
+    quadro.append(palco, el('blockquote', 'Bem-vindas à Entrelaços! Venham comigo!'));
     const pronto = () => { avancar.disabled = false; };
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) pronto();
     else {
@@ -239,13 +240,23 @@ function mostrarCena() {
     }
   }
   if (cena === 2) {
-    quadro.append(imagemCena('marta-mesa', 'Marta, de costas, digita no computador'));
-    const email = el('article', '', 'email-e4');
-    email.append(el('p', 'De · Marta, Direção Escolar'), el('p', 'Para · Maria e Luísa'),
+    const computador = el('div', '', 'computador-e4');
+    computador.append(imagemCena('marta-mesa', 'Marta, de costas, digita no computador'));
+    const email = el('article', '', 'email-e4 tela-email');
+    email.setAttribute('aria-label', 'Mensagem de Marta');
+    email.tabIndex = 0;
+    email.append(el('p', 'De · Marta <direcao@entrelacos.example>'),
+      el('p', 'Para · Maria e Luísa'), el('p', 'Janeiro de 2027'),
       el('h4', cenas[3][0]), el('p', cenas[3][1], 'prosa'));
-    quadro.append(email);
+    computador.append(email);
+    quadro.append(computador);
   }
-  if (cena === 3) quadro.append(imagemCena('reuniao', 'Marta, Maria e Luísa conversam à mesa'), el('p', cenas[5][1], 'prosa'));
+  if (cena === 3) {
+    quadro.append(imagemCena('reuniao', 'Marta, Maria e Luísa conversam à mesa'));
+    const fala = el('details', '', 'fala-reuniao');
+    fala.append(el('summary', 'Ler a fala de Marta'), el('p', cenas[5][1], 'prosa'));
+    quadro.append(fala);
+  }
   conteudo.append(quadro, acoes);
 }
 
@@ -389,7 +400,7 @@ function renderizar() {
   if (aba === 1) conteudo.append(el('p', 'Neste encontro, a produção foi exclusivamente coletiva.'));
   if (aba === 2) {
     if ((online && adminKey) || aberturaConcluida) {
-      if (!(online && adminKey)) conteudo.append(botao('Rever a abertura', reverAbertura));
+      if (!(online && adminKey)) conteudo.append(botao('← Voltar aos ambientes', () => { aberturaConcluida = false; mudarCena(4); }));
       mostrarMovimento();
       conteudo.append(botao('Precisamos saber mais!', abrirPedido));
     } else {
