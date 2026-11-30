@@ -204,7 +204,7 @@ function mudarCena(indice) {
 
 const titulosCenas = [
   'Bem-vindas à Entrelaços!', 'Marta chega à Entrelaços',
-  'O e-mail de Marta', 'A primeira reunião na Entrelaços', 'Conhecendo a Entrelaços',
+  'A primeira reunião na Entrelaços', 'Conhecendo a Entrelaços',
 ];
 
 function mostrarCena() {
@@ -213,33 +213,24 @@ function mostrarCena() {
   quadro.append(titulo);
   const acoes = el('div', '', 'acoes-nav-e4');
   acoes.append(botao('← Voltar', () => mudarCena(cena - 1), false, cena === 0));
-  const avancar = botao(cena === 3 ? 'Avançar · iniciar percurso coletivo →' : 'Avançar →',
+  const avancar = botao(cena === 2 ? 'Avançar · iniciar percurso coletivo →' : 'Avançar →',
     () => mudarCena(cena + 1), false, cena === 1);
-  if (cena < 4) acoes.append(avancar);
-  if (cena === 0 || cena === 4) {
+  if (cena < 3) acoes.append(avancar);
+  if (cena === 0 || cena === 3) {
     const fachada = el('figure', '', 'fachada-identificada');
     fachada.append(imagemCena('fachada', 'Fachada da escola'),
       el('figcaption', 'Escola Municipal Entrelaços de Barrocas'));
     quadro.prepend(fachada);
-    if (cena === 4) quadro.classList.add('ambientes-compactos');
+    if (cena === 3) quadro.classList.add('ambientes-compactos');
     if (cena === 0) quadro.append(el('p', 'Janeiro de 2027'));
-    if (cena === 4) quadro.append(cartoesConsulta(), botao('Chegamos à Entrelaços →', entrarNaOficina));
+    if (cena === 3) quadro.append(cartoesConsulta(), botao('Chegamos à Entrelaços →', entrarNaOficina));
   }
   if (cena === 1) {
     const palco = el('div', '', 'palco-marta');
     const chegada = imagemCena('marta-porta', 'Marta na entrada da escola');
-    const mesa = imagemCena('marta-mesa', 'Marta sentada à mesa na direção');
-    mesa.classList.add('marta-mesa');
-    palco.append(chegada, mesa);
-    quadro.append(el('blockquote', 'Bem-vindas à Entrelaços! Venham comigo!'), palco);
-    const pronto = () => { avancar.disabled = false; };
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) pronto();
-    else {
-      mesa.addEventListener('animationend', pronto, {once:true});
-      setTimeout(pronto, 4400);
-    }
-  }
-  if (cena === 2) {
+    const texto = 'Bem-vindas à Entrelaços! Venham comigo!';
+    palco.append(chegada, el('span', '', 'porta-e4 porta-esquerda'), el('span', '', 'porta-e4 porta-direita'));
+    quadro.append(palco, el('blockquote', texto));
     const computador = el('div', '', 'computador-e4');
     computador.append(imagemCena('marta-mesa', 'Marta, de costas, digita no computador'));
     const email = el('article', '', 'email-e4 tela-email');
@@ -253,9 +244,38 @@ function mostrarCena() {
     const ler = botao('Ler e-mail completo', () => mensagem.showModal());
     quadro.append(mensagem);
     computador.append(email);
-    quadro.append(computador, ler);
+    const destino = el('section', '', 'destino-marta');
+    destino.append(computador, ler);
+    destino.hidden = true;
+    quadro.append(destino);
+    let fala;
+    const mostrarMesa = () => {
+      if (!quadro.isConnected || !destino.hidden) return;
+      palco.hidden = true;
+      destino.hidden = false;
+      avancar.disabled = false;
+    };
+    function ouvir() {
+      window.clearTimeout(espera);
+      if (!('speechSynthesis' in window)) { mostrarMesa(); return; }
+      speechSynthesis.cancel();
+      fala = new SpeechSynthesisUtterance(texto);
+      fala.lang = 'pt-BR';
+      fala.onend = mostrarMesa;
+      fala.onerror = mostrarMesa;
+      speechSynthesis.speak(fala);
+      espera = setTimeout(mostrarMesa, 6500);
+    }
+    let espera = setTimeout(mostrarMesa, 4400);
+    quadro.insertBefore(botao('Ouvir Marta', ouvir), destino);
+    const inicioFala = setTimeout(() => { if (quadro.isConnected) ouvir(); }, 1350);
+    acoes.firstChild.addEventListener('click', () => {
+      clearTimeout(espera);
+      clearTimeout(inicioFala);
+      if (fala) speechSynthesis.cancel();
+    });
   }
-  if (cena === 3) {
+  if (cena === 2) {
     quadro.classList.add('reuniao-central');
     quadro.append(imagemCena('reuniao', 'Marta, Maria e Luísa conversam à mesa'));
     const fala = el('details', '', 'fala-reuniao');
@@ -303,7 +323,7 @@ function mostrarMateriais() {
     conteudo.append(link);
   }
   conteudo.append(botao('Voltar aos ambientes', () => {
-    cena = 4;
+    cena = 3;
     aberturaConcluida = false;
     abrir(2);
   }));
@@ -405,7 +425,7 @@ function renderizar() {
   if (aba === 1) conteudo.append(el('p', 'Neste encontro, a produção foi exclusivamente coletiva.'));
   if (aba === 2) {
     if ((online && adminKey) || aberturaConcluida) {
-      if (!(online && adminKey)) conteudo.append(botao('← Voltar aos ambientes', () => { aberturaConcluida = false; mudarCena(4); }));
+      if (!(online && adminKey)) conteudo.append(botao('← Voltar aos ambientes', () => { aberturaConcluida = false; mudarCena(3); }));
       mostrarMovimento();
       conteudo.append(botao('Precisamos saber mais!', abrirPedido));
     } else {
