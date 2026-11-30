@@ -39,3 +39,34 @@
 .historico-pedidos-e4 p { margin-block: .4rem; overflow-wrap: anywhere; }
 body > dialog { max-height: 85dvh; overflow: auto; }
 .titulo-registros-e4 { margin-block: .9rem .4rem; color: #174937; font-size: 1.15rem; }
+
+.mapa-e4.mapa-e4--memoria {
+  grid-template-areas: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: start;
+  gap: .7rem;
+  margin: .75rem auto;
+}
+.mapa-e4--memoria .centro-mapa-e4 {
+  grid-area: auto;
+  grid-column: 1 / -1 !important;
+  max-width: none;
+  aspect-ratio: auto;
+  padding: .55rem .85rem;
+}
+.mapa-e4--memoria .bloco-consulta { background: #eaf2e8; border-color: #77937a; }
+.mapa-e4--memoria .bloco-consulta:nth-of-type(2) { background: #fff1d9; border-color: #a88140; }
+.mapa-e4--memoria .bloco-consulta:nth-of-type(3) { background: #ecf2f9; border-color: #7593ad; }
+.mapa-e4--memoria .bloco-consulta:nth-of-type(4) { background: #f7e9ed; border-color: #aa7b88; }
+.mapa-e4--memoria .bloco-consulta:nth-of-type(5) { background: #f0eafa; border-color: #947ba9; }
+.mapa-e4--memoria summary { min-height: 0; padding: .65rem; }
+.mapa-e4--memoria .bloco-consulta > :not(summary) { margin: .45rem 0; }
+
+.porta-em-sequencia img:nth-child(2) { animation-name: e4-porta-em-movimento; }
+.porta-em-sequencia img:nth-child(3) { animation-name: e4-porta-aberta; }
+@keyframes e4-porta-em-movimento { 0% {visibility:hidden} 18% {visibility:visible} 65% {visibility:hidden} }
+@keyframes e4-porta-aberta { 0% {visibility:hidden} 65%,100% {visibility:visible} }
+@media(prefers-reduced-motion:reduce) {
+  .porta-em-sequencia img:nth-child(2) { animation:none; visibility:visible; }
+  .porta-em-sequencia img:nth-child(3) { animation:none; visibility:hidden; }
+}

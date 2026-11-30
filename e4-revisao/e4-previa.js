@@ -9,6 +9,10 @@ const online = location.pathname.endsWith('/acesso.html');
 const modoPesquisadora = online && new URLSearchParams(location.search).get('modo') === 'pesquisadora';
 const modoTeste = online && new URLSearchParams(location.search).get('homologacao') === '1';
 const chaveTeste = modoTeste ? 'e4_homologacao_' + (modoPesquisadora ? 'pesquisadora' : 'grupo') : null;
+if (modoTeste && /^#[a-f0-9]{64}$/.test(location.hash)) {
+  sessionStorage.setItem(chaveTeste, location.hash.slice(1));
+  history.replaceState(null, '', location.pathname + location.search);
+}
 const adminKey = modoPesquisadora ? sessionStorage.getItem(chaveTeste || 'percurso_admin') : null;
 const token = online ? (modoPesquisadora ? adminKey : sessionStorage.getItem(chaveTeste || 'percurso_chave')) : null;
 const endpoint = 'https://zpsjuxusydfbptjotyxo.supabase.co/rest/v1/rpc/';
@@ -23,6 +27,23 @@ const bases = producoes.map((campos,i) => ({ campos:[...campos], ...(i === 4 ? {
 const horaBahia = valor => new Date(valor).toLocaleString('pt-BR', { timeZone:'America/Bahia' });
 const iguais = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 let grupo;
+let chaveRascunho;
+
+function guardarRascunho(i) {
+  if (!chaveRascunho) return;
+  try {
+    const chave = chaveRascunho + i;
+    if (pendentes.has(i)) {
+      localStorage.setItem(chave, JSON.stringify({
+        local: producao(i), base: bases[i], conflito: conflitos.has(i),
+      }));
+    } else {
+      localStorage.removeItem(chave);
+    }
+  } catch {
+    // O salvamento online continua disponível sem armazenamento local.
+  }
+}
 
 async function rpc(acao, dados = {}, nome = 'e4_entrelacos') {
   const body = nome === 'percurso_admin' || nome === 'e4_acompanhamento'
@@ -71,6 +92,8 @@ function status(i, mensagem) {
 function alterado(i) {
   if (!online) return;
   pendentes.add(i);
+  guardarRascunho(i);
+  if (conflitos.has(i)) return;
   status(i, 'Alterações pendentes de sincronização.');
   clearTimeout(timers.get(i));
   timers.set(i, setTimeout(() => salvar(i), 1000));
@@ -94,6 +117,7 @@ async function salvar(i) {
         conflitos.set(i, resultado.producao);
         status(i, 'Há alterações simultâneas no mesmo campo ou no plano. Confira a versão online abaixo e ajuste seu texto antes de confirmar.');
       } else alterado(i);
+      guardarRascunho(i);
       if (aba === 2 && aberturaConcluida && movimento === i) renderizar();
       return;
     }
@@ -101,6 +125,7 @@ async function salvar(i) {
     bases[i] = JSON.parse(versao);
     if (versao === JSON.stringify(producao(i))) {
       pendentes.delete(i);
+      guardarRascunho(i);
       status(i, 'Salvo online às ' + horaBahia(resultado.salvo_em));
     } else {
       alterado(i);
@@ -354,12 +379,11 @@ function mostrarCena() {
     const palco = el('div', '', 'palco-marta');
     const chegada = imagemCena('marta-porta', 'Marta na entrada da escola');
     const texto = 'Bem-vindas à Entrelaços! Venham comigo!';
-    const porta = imagemCena('marta-abrindo', 'Marta abre a porta da Entrelaços');
     chegada.classList.add('marta-entra');
     const antes = imagemCena('marta-na-macaneta', 'Marta segura a maçaneta com a porta ainda fechada.');
     const movimentoPorta = imagemCena('marta-puxando-porta', 'Marta puxa a maçaneta e dá um passo pela porta entreaberta.');
     palco.classList.add('porta-em-sequencia');
-    palco.append(antes, movimentoPorta, porta, chegada, el('blockquote', texto, 'balao-marta'));
+    palco.append(antes, movimentoPorta, chegada, el('blockquote', texto, 'balao-marta'));
     quadro.append(palco);
     const computador = el('div', '', 'computador-e4');
     const fotoEmail = el('img', '', 'imagem-cena');
@@ -522,7 +546,7 @@ function gradeConsulta(cartoes, mapa) {
     for (const [rotulo, arquivo] of documentos) {
       cartao.append(documentoConsulta(rotulo + ' · PDF', arquivo));
     }
-    cartao.style.gridArea = 'item' + (indice + 1);
+    if (mapa.tipo !== 'memoria') cartao.style.gridArea = 'item' + (indice + 1);
     grade.append(cartao);
   }
   conteudo.append(grade);
@@ -711,8 +735,8 @@ async function mostrarPainel(abertos = []) {
       const integrantes = pessoas.filter(p => grupos.get(p.id) === grupo.id);
       const registros = dados.producoes.filter(p => p.grupo === grupo.id);
       const ultimo = registros.reduce((data,p) => !data || p.salvo_em > data ? p.salvo_em : data, null);
-      cartao.append(el('p',integrantes.length + ' pessoas no grupo'),
-        el('p', ultimo ? 'Último salvamento · ' + dataHora(ultimo) : 'Sem salvamentos'));
+      if (!modoTeste) cartao.append(el('p',integrantes.length + ' pessoas no grupo'));
+      cartao.append(el('p', ultimo ? 'Último salvamento · ' + dataHora(ultimo) : 'Sem salvamentos'));
       const detalhes = el('details');
       detalhes.open = Boolean(abertos[i]);
       detalhes.append(el('summary','Acompanhar grupo'));
@@ -830,6 +854,7 @@ function mostrarMovimento() {
     });
     comparar.append(botao('Confirmar e salvar minha revisão', () => {
       conflitos.delete(i);
+      guardarRascunho(i);
       renderizar();
       void salvar(i);
     }));
@@ -870,10 +895,31 @@ async function iniciar() {
       if (adminKey) break;
       const i = item.movimento - 1;
       revisoes[i] = item.revisao;
-      bases[i] = item.producao;
+      bases[i] = { campos: item.producao.campos, ...(i === 4 ? { plano: item.producao.plano || [] } : {}) };
       aplicarProducao(i, item.producao);
     }
+    if (modoTeste) document.querySelector('header small').textContent = 'Homologação do E4 · grupo fictício';
     if (adminKey) aba = 2;
+    else {
+      const resumo = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+      const identificador = Array.from(new Uint8Array(resumo), byte => byte.toString(16).padStart(2, '0')).join('');
+      chaveRascunho = 'e4-rascunho-' + grupo.grupo + '-' + identificador + '-';
+      for (let i = 0; i < movimentos.length; i++) {
+        try {
+          const rascunho = JSON.parse(localStorage.getItem(chaveRascunho + i));
+          if (!rascunho) continue;
+          const { resultado, houveConflito } = combinar(rascunho.base, rascunho.local, bases[i]);
+          aplicarProducao(i, resultado);
+          if (houveConflito || rascunho.conflito) {
+            conflitos.set(i, bases[i]);
+            status(i, 'Há alterações simultâneas. Confira a versão online e ajuste seu texto antes de confirmar.');
+          }
+          alterado(i);
+        } catch {
+          // Um rascunho local inválido não impede a leitura do registro online.
+        }
+      }
+    }
     renderizar();
   } catch (erro) {
     const mensagens = {
