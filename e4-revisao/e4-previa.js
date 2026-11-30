@@ -418,11 +418,8 @@ function mostrarTurmas() {
 function mostrarMemoria() {
   conteudo.append(el('p', 'Um recorte do trabalho pedagógico realizado em 2026.', 'subtitulo-memoria'));
   gradeConsulta([
-    { titulo: 'Planejamentos docentes', linhas: ['G4 · professora Júlia', '3º ano · professora Sônia', '5º ano · professora Clara'] },
-    { titulo: 'Formação em serviço — AC', linhas: [
-      'AC 01 — Entre etapas, a continuidade das aprendizagens: do G5 ao 1º ano.',
-      'AC 02 — Aprendizagens em percurso: dos resultados às decisões pedagógicas.',
-    ] },
+    { titulo: 'Planejamentos docentes', documentos: [["G4 · professora Júlia","Entrelacos_Planejamento_G4.pdf"],["3º ano · professora Sônia","Entrelacos_Planejamento_3ano.pdf"],["5º ano · professora Clara","Entrelacos_Planejamento_5ano.pdf"]] },
+    { titulo: 'Formação em serviço — AC', documentos: [["AC 01 — Entre etapas, a continuidade das aprendizagens: do G5 ao 1º ano","Entrelacos_AC_01.pdf"],["AC 02 — Aprendizagens em percurso: dos resultados às decisões pedagógicas","Entrelacos_AC_02.pdf"]] },
     { titulo: 'Conselhos de Classe', documentos: acervo[3] },
     { titulo: 'Percurso formativo da rede', linhas: [
       'Plano de Formação do CENPEC — Educação Infantil.',
