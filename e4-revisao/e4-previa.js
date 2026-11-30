@@ -1089,11 +1089,21 @@ function mostrarMovimento() {
 }
 
 function renderizar() {
-  secoes.replaceChildren(...abas.map((titulo, i) => botao(titulo, () => {
+  const navegacao = abas.map((titulo, i) => botao(titulo, () => {
     if (i === 3 && aberturaConcluida) consultarDuranteMovimento();
     else if (i === 2 && consultandoDurantePercurso) voltarAoMovimento();
     else abrir(i);
-  }, aba === i)));
+  }, aba === i));
+  if (!adminKey) {
+    const nosAmbientes = aba === 2 && cena === 3
+      && (!aberturaConcluida || consultandoDurantePercurso);
+    navegacao.push(botao('Ambientes da escola', () => {
+      consultandoDurantePercurso = aberturaConcluida;
+      cena = 3;
+      abrir(2);
+    }, nosAmbientes));
+  }
+  secoes.replaceChildren(...navegacao);
   conteudo.replaceChildren(el('h2', abas[aba]));
   if (aba === 0) mostrarSobre();
   if (aba === 1) conteudo.append(el('p', 'Neste encontro, a produção foi exclusivamente coletiva.'));
