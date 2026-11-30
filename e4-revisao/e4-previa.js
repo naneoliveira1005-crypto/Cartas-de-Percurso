@@ -382,8 +382,17 @@ function gradeConsulta(cartoes) {
 
 function mostrarCurriculo() {
   gradeConsulta([
-    { titulo: 'Referencial e organizadores curriculares', linhas: ['Documento ainda indisponível para consulta.'] },
-    { titulo: 'Proposta pedagógica do CAT', linhas: ['Documento ainda indisponível para consulta.'] },
+    { titulo: 'Referencial e organizadores curriculares', documentos: [
+      ['Organizador curricular · 1º ano · II unidade', 'Curriculo-Organizador-1-Ano.pdf'],
+      ['Organizador curricular · 2º ano · II unidade', 'Curriculo-Organizador-2-Ano.pdf'],
+      ['Organizador curricular · 3º ano · II unidade', 'Curriculo-Organizador-3-Ano.pdf'],
+      ['Organizador curricular · 4º ano · II unidade', 'Curriculo-Organizador-4-Ano.pdf'],
+      ['Organizador curricular · 5º ano · II unidade', 'Curriculo-Organizador-5-Ano.pdf'],
+    ] },
+    { titulo: 'Materiais pedagógicos do Projeto CAT', documentos: [
+      ['Ficha pedagógica CAT · Pré-escola · II trimestre de 2026', 'Curriculo-CAT-Pre-Escola-2026.pdf'],
+      ['Conhecer · Ensino Fundamental I · II unidade', 'Curriculo-CAT-Conhecer-Fundamental-I.pdf'],
+    ] },
     { titulo: 'Organização institucional da rede', documentos: [['Lei Municipal nº 537/2026', 'Lei-Municipal-537-2026.pdf']] },
     { titulo: 'Avaliação e percurso escolar', documentos: [['Portaria SME nº 003/2024', 'Portaria-SME-003-2024.pdf']] },
     { titulo: 'Computação na Educação Básica', documentos: [['Resolução CME nº 01/2024', 'Resolucao-CME-01-2024.pdf']] },
