@@ -81,3 +81,28 @@ body > dialog { max-height: 85dvh; overflow: auto; }
   .porta-em-sequencia img:nth-child(2) { animation:none; visibility:visible; }
   .porta-em-sequencia img:nth-child(3) { animation:none; visibility:hidden; }
 }
+
+/* Alinhamento dos textos corridos, enunciados e registros. */
+main p, main li, main blockquote, main textarea,
+dialog p, dialog li, dialog textarea {
+  text-align: justify;
+  hyphens: auto;
+}
+
+.cartao-mensagem-marta {
+  display: block;
+  margin-block: .65rem 1rem;
+  border: 1px solid #a88140;
+  background: #fff1d9;
+  color: #523817;
+  font-weight: 700;
+}
+.mensagem-marta-nova {
+  animation: destaque-mensagem-marta 1.6s ease-in-out 3;
+}
+@keyframes destaque-mensagem-marta {
+  50% { box-shadow: 0 0 0 .3rem #d4b46b66; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mensagem-marta-nova { animation: none; }
+}
