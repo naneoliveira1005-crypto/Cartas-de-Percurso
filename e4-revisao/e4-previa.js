@@ -181,6 +181,7 @@ function mostrarSobre() {
 }
 let movimento = 0;
 let mensagemPlanoLida = false;
+let grupoSimulado = 'Grupo 1';
 let consultandoDurantePercurso = false;
 let consulta = 0;
 
@@ -856,7 +857,8 @@ async function baixarPercurso(botaoExportar, retorno) {
       return;
     }
     const { baixarE4 } = await import('./e4-powerpoint.js?v=1');
-    await baixarE4(grupo.nome, movimentos, colunas, registrosParaExportar(grupo.nome, registros));
+    const nomeDaProposta = grupo.homologacao ? grupoSimulado : grupo.nome;
+    await baixarE4(grupo.nome, movimentos, colunas, registrosParaExportar(nomeDaProposta, registros));
     retorno.textContent = 'PowerPoint do percurso baixado.';
   } catch {
     retorno.textContent = 'Não foi possível baixar o PowerPoint. Tente novamente.';
@@ -868,7 +870,7 @@ async function baixarPercurso(botaoExportar, retorno) {
 function mostrarMovimento() {
   if (online && adminKey) { void mostrarPainel(); return; }
   const atual = movimentos[movimento];
-  const indices = indicesDoGrupo(movimento, grupo?.nome);
+  const indices = indicesDoGrupo(movimento, grupo?.homologacao ? grupoSimulado : grupo?.nome);
   const mudarMovimento = indice => {
     movimento = indice;
     abrir(2);
@@ -885,7 +887,23 @@ function mostrarMovimento() {
   consultar.id = 'consultar-materiais-e4';
   ferramentas.append(consultar, botao('Precisamos saber mais!', abrirPedido));
   escrita.append(el('h3', atual.title), ferramentas);
-  if (grupo?.homologacao) escrita.append(el('p','Homologação · grupo de teste'));
+  if (grupo?.homologacao) {
+    const rotulo = el('label', 'Homologação · visualizar como ');
+    const seletor = el('select');
+    for (const [nome, proposta] of [['Grupo 1', 'Grupo A · Maria'], ['Grupo 2', 'Grupo B · Luísa']]) {
+      const opcao = el('option', proposta);
+      opcao.value = nome;
+      seletor.append(opcao);
+    }
+    seletor.value = grupoSimulado;
+    seletor.addEventListener('change', () => {
+      grupoSimulado = seletor.value;
+      renderizar();
+      conteudo.querySelector('select')?.focus();
+    });
+    rotulo.append(seletor);
+    escrita.append(rotulo);
+  }
   if (movimento === 4) {
     const mensagem = el('dialog', '', 'mensagem-marta');
     const titulo = el('h4', 'Mensagem de Marta');
