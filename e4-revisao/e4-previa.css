@@ -88,3 +88,19 @@ header h1 { font-size: clamp(2rem,5vw,3.5rem); }
 .icone-ambiente { font-size:2rem; line-height:1; }
 .documento-e4 { display:block; margin-block:.65rem; }
 @media (prefers-reduced-motion: reduce) { .palco-marta img, .cartoes-e4 button { animation:none!important; transition:none; } }
+.miniatura-cabecalho { float:right; width:min(26%, 12rem); border-radius:.45rem; margin-left:1rem; }
+header { display:flow-root; }
+.fachada-identificada { position:relative; margin:0; }
+.fachada-identificada figcaption { position:absolute; top:10%; left:50%; transform:translateX(-50%); width:max-content; max-width:90%; background:#153c32; color:#fff8e7; border:1px solid #d4b46b; border-radius:.35rem; padding:.3em .7em; text-align:center; font-size:clamp(.75rem,2vw,1.15rem); }
+.palco-marta .imagem-cena, .computador-e4 .imagem-cena { max-height:none; object-fit:contain; }
+.computador-e4 { position:relative; max-width:58rem; margin:auto; }
+.computador-e4 .tela-email { position:absolute; top:19%; left:39%; width:42%; height:48%; box-sizing:border-box; overflow:auto; margin:0; padding:clamp(.35rem,1vw,.9rem); border-radius:.3rem; font-size:clamp(.75rem,1.4vw,1rem); background:#fffdf8; animation:none; }
+.tela-email p { margin:.3em 0; }
+.fala-reuniao { margin:1rem 0; border:1px solid #d4b46b; border-radius:.55rem; padding:1rem; background:#fffdf8; }
+.fala-reuniao summary { cursor:pointer; font-weight:700; }
+.fala-reuniao .prosa { max-width:65ch; }
+.ambientes-compactos .imagem-cena { max-height:45svh; }
+.ambientes-compactos .cartoes-e4 { max-width:39rem; margin-inline:auto; gap:.5rem; }
+.ambientes-compactos .cartoes-e4 button { aspect-ratio:auto; min-height:5rem; }
+.ambientes-compactos .icone-ambiente { font-size:1.45rem; }
+@media(max-width:36rem) { .computador-e4 .tela-email { position:relative; inset:auto; width:100%; height:auto; max-height:21rem; border:.45rem solid #24312e; margin-top:.5rem; } }
