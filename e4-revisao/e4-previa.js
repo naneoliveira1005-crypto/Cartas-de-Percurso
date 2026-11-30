@@ -356,17 +356,35 @@ function mostrarEstrutura() {
   conteudo.append(indicadores, el('h4', 'Estrutura física'), grade);
 }
 
+function retratoEquipe(indice, legenda) {
+  const retrato = el('figure', '', 'retrato-equipe');
+  const imagem = el('div', '', 'foto-equipe');
+  imagem.style.backgroundPosition = (indice % 3) * 50 + '% ' + Math.floor(indice / 3) * 100 + '%';
+  retrato.append(imagem, el('figcaption', legenda));
+  return retrato;
+}
+
 function mostrarEquipe() {
   const lista = el('div', '', 'blocos-consulta');
-  const gestao = painelConsulta('Equipe gestora', 'Marta é a diretora da Entrelaços e integra a gestão com as duas vice-diretoras.');
-  gestao.append(imagemCena('reuniao', 'Marta, Maria, Luísa e as duas vice-diretoras reunidas'));
+  const gestao = painelConsulta('Equipe gestora');
+  gestao.append(retratoEquipe(0, 'Marta, diretora, com Sílvia e Denise, vice-diretoras.'));
+
   const coordenacao = painelConsulta('Coordenação pedagógica');
-  coordenacao.append(el('p','Maria permanece na escola e acompanha G4, G5, 1º e 2º ano: 16 turmas e 340 crianças.'),
+  coordenacao.append(retratoEquipe(1, 'Maria · Coordenadora pedagógica'),
+    el('p','Maria permanece na escola e acompanha G4, G5, 1º e 2º ano: 16 turmas e 340 crianças.'),
+    retratoEquipe(2, 'Luísa · Coordenadora pedagógica'),
     el('p','Luísa chega em 2027 com experiência de docência e coordenação pedagógica. Acompanha 3º, 4º e 5º ano: 12 turmas e 300 crianças.'));
-  const docentes = painelConsulta('Equipe docente', 'Beatriz e Camila integram o AEE, com 40 horas cada.');
-  docentes.append(documentoConsulta('Consultar a lotação docente por turma · PDF', 'Entrelacos_Quadro_Professoras_Horarios_2027_Revisado.pdf'));
-  lista.append(gestao, coordenacao, docentes, painelConsulta('Secretaria escolar','Informações da equipe a complementar.'),
-    painelConsulta('Equipe de apoio','Informações da equipe a complementar.'));
+
+  const docentes = painelConsulta('Equipe docente');
+  docentes.append(retratoEquipe(3, 'Professoras e professores da Entrelaços'),
+    el('p','Beatriz e Camila integram o AEE, com 40 horas cada.'),
+    documentoConsulta('Consultar a lotação docente por turma e os horários · PDF', 'Entrelacos_Quadro_Professoras_Horarios_2027_Revisado.pdf'));
+
+  const secretaria = painelConsulta('Secretaria escolar');
+  secretaria.append(retratoEquipe(4, 'Equipe da secretaria em seu espaço de trabalho'));
+  const apoio = painelConsulta('Equipe de apoio');
+  apoio.append(retratoEquipe(5, 'Profissionais da alimentação e da manutenção escolar'));
+  lista.append(gestao, coordenacao, docentes, secretaria, apoio);
   conteudo.append(lista);
 }
 
