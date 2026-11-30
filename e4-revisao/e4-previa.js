@@ -335,13 +335,16 @@ function mostrarEstrutura() {
     item.append(el('strong', valor), el('span', legenda));
     indicadores.append(item);
   }
-  const locais = ['14 salas de aula','2 salas de AEE','Biblioteca','Quadra esportiva','Parque infantil','Pátio coberto','Cozinha','Refeitório','Banheiros','Secretaria escolar','Sala das professoras','Sala da direção','Sala das vice-diretoras','Sala da coordenação pedagógica','Depósito','Sala de reuniões'];
+  const locais = ['14 salas de aula','2 salas de AEE','Biblioteca','Quadra esportiva','Parque infantil','Pátio coberto','Cozinha','Refeitório','Banheiros','Secretaria escolar','Sala das professoras','Sala da direção','Sala das vice-diretoras','Sala da coordenação pedagógica','Depósito','Sala de reuniões','Corredor das salas','Entrada coberta'];
   const grade = el('div', '', 'grade-estrutura');
   locais.forEach((local, i) => {
     const cartao = el('figure');
     const foto = el('div', '', 'foto-estrutura');
     const atualizada = [10, 9, 12, 13, 15].indexOf(i);
-    if (atualizada >= 0) {
+    if (i >= 16) {
+      foto.classList.add('foto-circulacao');
+      foto.style.backgroundPosition = i === 16 ? 'left center' : 'right center';
+    } else if (atualizada >= 0) {
       foto.classList.add('foto-estrutura-atualizada');
       foto.style.backgroundPosition = (atualizada % 3) * 50 + '% ' + Math.floor(atualizada / 3) * 100 + '%';
     } else {
@@ -386,11 +389,12 @@ function mostrarTurmas() {
 
 function mostrarMateriais() {
   const espaco = espacos[consulta];
-  conteudo.append(botao('← Voltar aos ambientes', () => {
+  const voltar = () => {
     cena = 3;
     aberturaConcluida = false;
     abrir(2);
-  }), el('h3', espaco.title));
+  };
+  conteudo.append(botao('← Voltar aos ambientes', voltar), el('h3', espaco.title));
   if (consulta === 0) mostrarEstrutura();
   if (consulta === 1) mostrarEquipe();
   if (consulta === 3) mostrarTurmas();
@@ -408,6 +412,9 @@ function mostrarMateriais() {
     link.rel = 'noopener';
     conteudo.append(link);
   }
+  const rodape = el('div', '', 'volta-rodape-e4');
+  rodape.append(botao('← Voltar aos ambientes', voltar));
+  conteudo.append(rodape);
 
 }
 
