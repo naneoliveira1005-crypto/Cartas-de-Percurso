@@ -104,3 +104,11 @@ header { display:flow-root; }
 .ambientes-compactos .cartoes-e4 button { aspect-ratio:auto; min-height:5rem; }
 .ambientes-compactos .icone-ambiente { font-size:1.45rem; }
 @media(max-width:36rem) { .computador-e4 .tela-email { position:relative; inset:auto; width:100%; height:auto; max-height:21rem; border:.45rem solid #24312e; margin-top:.5rem; } }
+.fachada-cabecalho { display:block; width:100%; height:clamp(8rem,25vw,15rem); object-fit:cover; object-position:50% 45%; border-radius:.55rem; }
+header > p:last-of-type { font-size:.95rem; }
+.reuniao-central h3 { text-align:center; }
+.reuniao-central .prosa { max-width:none; text-align:justify; }
+.computador-e4 .tela-email { top:20%; left:39%; width:42%; height:47%; display:grid; align-content:center; transform:skewY(-2deg); overflow:hidden; }
+.computador-e4 + button { display:block; margin: .8rem auto; }
+.mensagem-marta { width:min(90vw,48rem); max-width:90vw; max-height:80vh; box-sizing:border-box; overflow:auto; }
+@media(max-width:36rem) { .computador-e4 .tela-email { position:absolute; inset:20% auto auto 39%; width:42%; height:47%; border:0; margin:0; font-size:clamp(.48rem,2vw,.75rem); } }
