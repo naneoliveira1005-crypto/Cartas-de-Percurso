@@ -108,11 +108,12 @@ function reverAbertura() {
 }
 
 function mostrarSobre() {
+  const capa = foto('fachada', 'Fachada da Entrelaços');
+  capa.classList.add('miniatura-e4');
   conteudo.append(
-    el('h3', 'Uma escola, muitas decisões'),
+    capa,
     el('p', '30/11/2026 · 13h30 às 17h'),
-    el('p', 'Neste encontro, vocês vão conhecer a Escola Municipal Entrelaços de Barrocas, consultar os documentos da escola e construir em grupo uma proposta de trabalho da coordenação pedagógica.'),
-    botao(online && adminKey ? 'Acompanhar os grupos' : 'Abrir produção coletiva', () => abrir(2))
+    el('p', 'Neste encontro, vocês vão conhecer a Escola Municipal Entrelaços de Barrocas, consultar os documentos da escola e construir em grupo uma proposta de trabalho da coordenação pedagógica.')
   );
 }
 let movimento = 0;
@@ -195,10 +196,10 @@ function mostrarCena() {
   const [titulo, texto] = cenas[cena];
   const acoes = el('div', '', 'acoes');
   acoes.append(
-    botao('Voltar', () => { cena--; renderizar(); }, false, cena === 0),
+    botao('Voltar', () => { cena = cena === 2 ? 0 : cena - 1; renderizar(); }, false, cena === 0),
     cena === cenas.length - 1
       ? botao('Iniciar nosso percurso', entrarNaOficina)
-      : botao('Avançar', () => { cena++; renderizar(); }),
+      : botao('Avançar', () => { cena = cena === 0 ? 2 : cena + 1; renderizar(); }),
     botao('Pular apresentação', entrarNaOficina)
   );
   const quadro = el('article', '', cena === 3 ? 'email-e4' : 'cena-e4');
@@ -209,24 +210,45 @@ function mostrarCena() {
     const chegada = foto('marta', 'Marta chegando à escola');
     chegada.classList.add('chegada-marta');
     quadro.classList.add('chegada-entrelacos');
-    quadro.append(chegada);
+    const fala = el('div', '', 'fala-marta');
+    fala.append(chegada, el('blockquote', cenas[1][1]), el('strong', 'Marta · Diretora escolar'));
+    quadro.append(fala);
   }
-  if (cena === 3) for (const linha of ['De · Marta, Direção Escolar','Para · Maria e Luísa','Assunto · Bem-vindas a um novo ano na Entrelaços!']) quadro.append(el('p', linha, 'email-campo'));
+  if (cena === 3) {
+    quadro.prepend(el('p', '✉  E-mail da direção', 'email-barra'));
+    const envelope = el('dl', '', 'email-campos');
+    for (const [rotulo, valor] of [['De', 'Marta · Direção Escolar'], ['Para', 'Maria e Luísa'], ['Assunto', titulo]]) {
+      envelope.append(el('dt', rotulo), el('dd', valor));
+    }
+    quadro.append(envelope);
+  }
   quadro.append(el('p', texto, 'prosa'));
-  conteudo.append(quadro, acoes);
+  conteudo.append(quadro);
+  if (cena === 0) {
+    conteudo.append(cartoesConsulta());
+    const iniciar = botao('Iniciar nosso percurso coletivo', () => { cena = 2; renderizar(); conteudo.focus(); });
+    iniciar.className = 'iniciar-e4';
+    conteudo.append(iniciar);
+  } else {
+    conteudo.append(acoes);
+  }
 }
 
-function mostrarMateriais() {
+function cartoesConsulta() {
   const nav = el('nav');
   nav.setAttribute('aria-label', 'Espaços de consulta');
   nav.className = 'cartoes-e4';
   espacos.forEach(({ title }, i) => {
-    const cartao = botao('', () => { consulta = i; renderizar(); }, consulta === i);
+    const cartao = botao('', () => { consulta = i; abrir(3); }, aba === 3 && consulta === i);
     cartao.append(foto(['escola','equipe','curriculo','criancas','memoria','rotina'][i], ''), el('strong', title));
     nav.append(cartao);
   });
+  return nav;
+}
+
+function mostrarMateriais() {
   const espaco = espacos[consulta];
-  conteudo.append(nav, el('h3', espaco.title));
+  conteudo.append(cartoesConsulta(), el('h3', espaco.title));
   if (consulta === 0) conteudo.append(el('p', escola, 'prosa'));
   if (consulta === 1) {
     const perfil = el('article', '', 'cena-e4');
@@ -334,15 +356,13 @@ function mostrarMovimento() {
 function renderizar() {
   secoes.replaceChildren(...abas.map((titulo, i) => botao(titulo, () => abrir(i), aba === i)));
   conteudo.replaceChildren(el('h2', abas[aba]));
-  const ajuda = botao('Precisamos saber mais!', abrirPedido);
-  ajuda.className = 'ajuda-e4';
-  conteudo.append(ajuda);
   if (aba === 0) mostrarSobre();
   if (aba === 1) conteudo.append(el('p', 'Neste encontro, a produção foi exclusivamente coletiva.'));
   if (aba === 2) {
     if ((online && adminKey) || aberturaConcluida) {
       if (!(online && adminKey)) conteudo.append(botao('Rever a abertura', reverAbertura));
       mostrarMovimento();
+      conteudo.append(botao('Precisamos saber mais!', abrirPedido));
     } else {
       mostrarCena();
     }
