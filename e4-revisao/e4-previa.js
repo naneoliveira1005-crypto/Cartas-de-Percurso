@@ -19,7 +19,7 @@ const mensagens = new Map();
 let grupo;
 
 async function rpc(acao, dados = {}, nome = 'e4_entrelacos') {
-  const body = nome === 'percurso_admin'
+  const body = nome === 'percurso_admin' || nome === 'e4_acompanhamento'
     ? { p_chave: token, p_acao: acao, p_dados: dados }
     : { p_token: token, p_pesquisadora: Boolean(adminKey), p_acao: acao, p_dados: dados };
   const resposta = await fetch(endpoint + nome, {
@@ -181,13 +181,33 @@ function abrirPedido() {
   const dialogo = el('dialog');
   const pedido = el('textarea');
   const motivo = el('textarea');
-  const info = el('p', 'Prévia do canal. O envio à pesquisadora ainda está indisponível.');
+  const info = el('p', online ? '' : 'Prévia do canal. O envio à pesquisadora ainda está indisponível.');
+  info.setAttribute('role','status');
+  pedido.maxLength = motivo.maxLength = 4000;
   for (const [rotulo, campo] of [['Que informação vocês precisam?', pedido], ['Por que essa informação é importante neste momento?', motivo]]) {
     const label = el('label', rotulo);
     label.append(campo);
     dialogo.append(label);
   }
   dialogo.prepend(el('h2', 'Precisamos saber mais!'));
+  if (online) {
+    const enviar = botao('Enviar à pesquisadora', async () => {
+      if (!pedido.value.trim() || !motivo.value.trim()) {
+        info.textContent = 'Preencha o pedido e o motivo.';
+        return;
+      }
+      enviar.disabled = true;
+      try {
+        await rpc('solicitar', { pedido: pedido.value, motivo: motivo.value });
+        info.textContent = 'Solicitação enviada à pesquisadora.';
+        pedido.disabled = motivo.disabled = true;
+      } catch {
+        info.textContent = 'Não foi possível confirmar o envio. Tente novamente.';
+        enviar.disabled = false;
+      }
+    });
+    dialogo.append(enviar);
+  }
   dialogo.append(info, botao('Fechar', () => dialogo.close()));
   dialogo.addEventListener('close', () => dialogo.remove());
   document.body.append(dialogo);
@@ -522,47 +542,139 @@ function mostrarPlano(destino) {
 }
 
 async function mostrarPainel() {
-  const painel = el('div');
-  conteudo.append(el('h3', 'Painel do E4 · Produção coletiva'), painel);
+  const painel = el('section', '', 'central-e4');
+  const retorno = el('p', 'Carregando dados do E4…');
+  retorno.setAttribute('role', 'status');
+  painel.append(el('h3', 'Central da pesquisadora · E4'), retorno);
+  conteudo.append(painel);
+  const acompanhar = (acao, dados) => rpc(acao, dados, 'e4_acompanhamento');
+  const dataHora = valor => new Date(valor).toLocaleString('pt-BR', { timeZone: 'America/Bahia' });
   try {
-    const [dados, cadastro] = await Promise.all([rpc('painel'), rpc('carregar', {}, 'percurso_admin')]);
-    painel.append(el('h3', 'Grupos e produções'));
-    const nome = el('input');
-    nome.placeholder = 'Nome do novo grupo';
-    nome.setAttribute('aria-label', nome.placeholder);
-    const atualizar = async (acao, corpo) => {
-      try { await rpc(acao, corpo); renderizar(); }
-      catch { painel.append(el('p', 'Não foi possível aplicar a alteração.')); }
+    const [dados, cadastro, estado] = await Promise.all([
+      rpc('painel'), rpc('carregar', {}, 'percurso_admin'), acompanhar('carregar')
+    ]);
+    if (!painel.isConnected) return;
+    retorno.textContent = '';
+    let atualizando = false;
+    const atualizar = async (operacao, reverter) => {
+      if (atualizando) { reverter?.(); return; }
+      atualizando = true;
+      retorno.textContent = 'Atualizando o painel…';
+      try { await operacao(); renderizar(); }
+      catch { reverter?.(); retorno.textContent = 'A alteração não foi confirmada. Tente novamente.'; }
+      finally { atualizando = false; }
     };
-    painel.append(nome, botao('Criar grupo', () => atualizar('criar_grupo', { nome: nome.value })));
-    for (const pessoa of cadastro.participantes) {
-      const rotulo = el('label', pessoa.nome);
+    const pessoas = [...cadastro.participantes].sort((a,b) => a.nome.localeCompare(b.nome,'pt-BR'));
+    const grupos = new Map(dados.integrantes.map(i => [i.participante,i.grupo]));
+    const iniciadas = new Set(dados.producoes.map(p => p.grupo + ':' + p.movimento));
+    const resumo = el('div', '', 'indicadores-central-e4');
+    for (const [valor, legenda] of [[pessoas.length,'Pessoas cadastradas'],[dados.grupos.length + ' / 2','Grupos criados'],[iniciadas.size,'Produções iniciadas']]) {
+      const caixa = el('div');
+      caixa.append(el('strong', valor), el('span', legenda));
+      resumo.append(caixa);
+    }
+    const acesso = el('div', '', 'acoes-central-e4');
+    acesso.append(el('strong', estado.aberto ? 'E4 aberto às participantes' : 'E4 fechado às participantes'),
+      botao(estado.aberto ? 'Fechar E4' : 'Abrir E4', () => {
+        if (window.confirm(estado.aberto ? 'Fechar o E4 para as participantes?' : 'Abrir o E4 para as participantes com grupo?')) {
+          atualizar(() => acompanhar('abertura', { aberto: !estado.aberto }));
+        }
+      }), botao('Atualizar painel', () => renderizar()));
+    painel.append(resumo, acesso);
+    const cartoes = el('div', '', 'grupos-central-e4');
+    const administrarPessoa = pessoa => {
+      const linha = el('label', '', 'membro-central-e4');
+      linha.append(el('span', pessoa.nome + (estado.suspensas.includes(pessoa.id) ? ' · Suspensa no E4' : '')));
       const seletor = el('select');
-      for (const item of [{ id: '', nome: 'Sem grupo' }, ...dados.grupos]) {
-        const opcao = el('option', item.nome);
-        opcao.value = item.id;
+      const atual = grupos.get(pessoa.id) || '';
+      seletor.setAttribute('aria-label', 'Grupo de ' + pessoa.nome);
+      for (const {id,nome} of [{id:'',nome:'Sem grupo'},...dados.grupos]) {
+        const opcao = el('option', nome);
+        opcao.value = id;
         seletor.append(opcao);
       }
-      seletor.value = dados.integrantes.find(i => i.participante === pessoa.id)?.grupo || '';
-      seletor.addEventListener('change', () => atualizar('atribuir_grupo', { participante: pessoa.id, grupo: seletor.value || null }));
-      rotulo.append(seletor);
-      painel.append(rotulo);
-    }
-    for (const grupo of dados.grupos) {
-      painel.append(el('h3', grupo.nome));
-      for (const item of dados.producoes.filter(p => p.grupo === grupo.id)) {
-        const detalhes = el('details');
-        const m = movimentos[item.movimento - 1];
-        detalhes.append(el('summary', m.title + ' · versão ' + item.revisao + ' · ' + new Date(item.salvo_em).toLocaleString('pt-BR')));
-        item.producao.campos?.forEach((campo, i) => detalhes.append(el('h4', m.fields[i]), el('p', campo, 'prosa')));
-        for (const linha of item.producao.plano || []) {
-          linha.forEach((valor, i) => detalhes.append(el('p', colunas[i][0] + ' — ' + valor, 'prosa')));
-        }
-        painel.append(detalhes);
+      seletor.value = atual;
+      seletor.addEventListener('change', () => {
+        const grupo = seletor.value || null;
+        atualizar(() => rpc('atribuir_grupo',{participante:pessoa.id,grupo}), () => { seletor.value = atual; });
+      });
+      linha.append(seletor);
+      return linha;
+    };
+    const exibirVersao = item => {
+      const versao = el('details');
+      const m = movimentos[item.movimento - 1];
+      versao.append(el('summary', 'Versão ' + item.revisao + ' · ' + dataHora(item.salvo_em)));
+      item.producao.campos?.forEach((campo,i) => versao.append(el('h6',m.fields[i]),el('p',campo,'prosa')));
+      for (const [i,linha] of (item.producao.plano || []).entries()) {
+        versao.append(el('strong', 'Prioridade ' + (i + 1)));
+        linha.forEach((valor,j) => versao.append(el('p',colunas[j][0] + ' — ' + valor,'prosa')));
       }
+      return versao;
+    };
+    for (let i = 0; i < Math.max(2,dados.grupos.length); i++) {
+      const grupo = dados.grupos[i];
+      const cartao = el('article', '', 'cartao-central-e4');
+      cartao.append(el('h4', grupo?.nome || 'Grupo ' + (i + 1)));
+      cartoes.append(cartao);
+      if (!grupo) {
+        cartao.append(el('p','Aguardando organização'),botao('Criar grupo', () =>
+          atualizar(() => rpc('criar_grupo', { nome: 'Grupo ' + (i + 1) }))));
+        continue;
+      }
+      const integrantes = pessoas.filter(p => grupos.get(p.id) === grupo.id);
+      const registros = dados.producoes.filter(p => p.grupo === grupo.id);
+      const ultimo = registros.reduce((data,p) => !data || p.salvo_em > data ? p.salvo_em : data, null);
+      cartao.append(el('p',integrantes.length + ' pessoas no grupo'),
+        el('p', ultimo ? 'Último salvamento · ' + dataHora(ultimo) : 'Sem salvamentos'));
+      const detalhes = el('details');
+      detalhes.append(el('summary','Acompanhar grupo'),el('h5','Participantes'));
+      integrantes.forEach(p => detalhes.append(administrarPessoa(p)));
+      if (!integrantes.length) detalhes.append(el('p','Nenhuma participante atribuída.'));
+      detalhes.append(el('h5','Produções e histórico de versões'));
+      movimentos.forEach(({title},indice) => {
+        const item = el('details');
+        const versoes = registros.filter(p => p.movimento === indice + 1);
+        item.append(el('summary',(indice + 1) + '. ' + title + ' · ' + (versoes.length ? 'Salvo' : 'Sem registro')));
+        if (versoes.length) {
+          item.append(el('p','Último salvamento · ' + dataHora(versoes[0].salvo_em)), ...versoes.map(exibirVersao));
+        } else item.append(el('p','Nenhuma versão salva.'));
+        detalhes.append(item);
+      });
+      detalhes.append(el('h5','Precisamos saber mais!'));
+      const solicitacoes = estado.solicitacoes.filter(x => x.grupo === grupo.id);
+      if (!solicitacoes.length) detalhes.append(el('p','Nenhuma solicitação recebida.'));
+      for (const pedido of solicitacoes) detalhes.append(el('p', dataHora(pedido.criada_em)),
+        el('p', pedido.pedido, 'prosa'), el('p', pedido.motivo, 'prosa'));
+      cartao.append(detalhes, botao('Exportar produções (JSON)', () => {
+        const blob = new Blob([JSON.stringify({grupo:grupo.nome, movimentos:movimentos.map(({title,fields}) => ({title,fields})), colunas, versoes:registros}, null, 2)], {type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const link = el('a');
+        link.href = url;
+        link.download = 'e4-' + grupo.nome.toLowerCase().replace(/[^a-z0-9]+/g,'-') + '.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, false, !registros.length));
     }
+    const semGrupo = el('section', '', 'cartao-central-e4');
+    const faltam = pessoas.filter(p => !grupos.has(p.id));
+    semGrupo.append(el('h4','Participantes sem grupo · ' + faltam.length));
+    faltam.forEach(p => semGrupo.append(administrarPessoa(p)));
+    if (!faltam.length) semGrupo.append(el('p','Todas as participantes estão em um grupo.'));
+    const maria = pessoas.find(p => p.nome === 'Maria Ziziane Pinto da Silva');
+    if (maria) {
+      const suspensa = estado.suspensas.includes(maria.id);
+      const controle = el('section', '', 'cartao-central-e4');
+      controle.append(el('h4','Acesso individual ao E4'),el('p', maria.nome + (suspensa ? ' · Suspensa no E4' : ' · Sem suspensão')),
+        botao(suspensa ? 'Reativar acesso ao E4' : 'Suspender acesso ao E4', () => {
+          if (window.confirm((suspensa ? 'Reativar' : 'Suspender') + ' o acesso de Maria Ziziane exclusivamente ao E4?')) {
+            atualizar(() => acompanhar('suspensao', { participante: maria.id, suspensa: !suspensa }));
+          }
+        }));
+      painel.append(cartoes, semGrupo, controle);
+    } else painel.append(cartoes, semGrupo);
   } catch {
-    painel.append(el('p', 'Não foi possível carregar os grupos.'));
+    retorno.textContent = 'Não foi possível carregar o acompanhamento do E4.';
   }
 }
 
@@ -647,6 +759,7 @@ async function iniciar() {
   } catch (erro) {
     const mensagens = {
       E4_AINDA_NAO_LIBERADO: 'O E4 ainda não foi liberado.',
+      E4_ACESSO_SUSPENSO: 'Seu acesso ao E4 está suspenso pela pesquisadora.',
       GRUPO_NAO_ATRIBUIDO: 'Aguarde a pesquisadora atribuir seu grupo.',
     };
     const voltar = el('a', modoPesquisadora ? 'Entrar no painel da pesquisadora' : 'Entrar no Meu Percurso');
