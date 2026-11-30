@@ -121,6 +121,7 @@ async function enviarProducao(i) {
       aplicarProducao(i, combinado);
       if (houveConflito) {
         conflitos.set(i, resultado.producao);
+        modosDeProducao.set(i, 'editar');
         status(i, 'Há alterações simultâneas no mesmo campo ou no plano. Confira a versão online abaixo e ajuste seu texto antes de confirmar.');
       } else alterado(i);
       guardarRascunho(i);
@@ -181,6 +182,7 @@ function mostrarSobre() {
 }
 let movimento = 0;
 let mensagemPlanoLida = false;
+const modosDeProducao = new Map();
 let grupoSimulado = 'Grupo 1';
 let consultandoDurantePercurso = false;
 let consulta = 0;
@@ -931,18 +933,63 @@ function mostrarMovimento() {
     atual.questions.forEach(pergunta => perguntas.append(el('li', pergunta)));
     escrita.append(perguntas);
   }
-  escrita.append(el('h4', 'Nossos registros', 'titulo-registros-e4'));
-  if (movimento === 4) mostrarPlano(escrita);
-  indices.forEach(i => {
-    const registro = campo(atual.fields[i], producoes[movimento][i], valor => { producoes[movimento][i] = valor; });
-    registro.classList.add('campo-coletivo-e4');
-    escrita.append(registro);
-  });
-  const aviso = el('p', online ? mensagens.get(movimento) || '' : 'Prévia de revisão. Salvamento online indisponível.', 'status-coletivo-e4');
+  const indice = movimento;
+  const modo = modosDeProducao.get(indice) || (revisoes[indice] && !conflitos.has(indice) ? 'visualizar' : 'editar');
+  const secaoRegistro = el('section');
+  const tituloRegistro = el('h4', 'Nossos registros', 'titulo-registros-e4');
+  tituloRegistro.id = 'titulo-registro-e4';
+  tituloRegistro.tabIndex = -1;
+  const acoesRegistro = el('div', '', 'ferramentas-e4');
+  const trocarModo = (novoModo, focar = true) => {
+    modosDeProducao.set(indice, novoModo);
+    renderizar();
+    if (!focar) return;
+    const seletor = novoModo === 'editar' ? '#registro-e4 textarea' : '#titulo-registro-e4';
+    conteudo.querySelector(seletor)?.focus();
+  };
+  acoesRegistro.append(
+    botao('Visualizar produção', () => trocarModo('visualizar'), modo === 'visualizar'),
+    botao('Editar produção', () => trocarModo('editar'), modo === 'editar'),
+    botao('Salvar produção', async () => {
+      await salvar(indice);
+      if (!pendentes.has(indice) && !conflitos.has(indice)) {
+        const aqui = aba === 2 && movimento === indice && !consultandoDurantePercurso;
+        if (aqui) trocarModo('visualizar');
+        else modosDeProducao.set(indice, 'visualizar');
+      }
+    }, false, !online)
+  );
+  secaoRegistro.id = 'registro-e4';
+  secaoRegistro.setAttribute('aria-labelledby', tituloRegistro.id);
+  secaoRegistro.append(tituloRegistro, acoesRegistro);
+  if (modo === 'editar') {
+    if (indice === 4) mostrarPlano(secaoRegistro);
+    indices.forEach(i => {
+      const registro = campo(atual.fields[i], producoes[indice][i], valor => { producoes[indice][i] = valor; });
+      registro.classList.add('campo-coletivo-e4');
+      secaoRegistro.append(registro);
+    });
+  } else {
+    const mostrarTexto = (rotulo, texto) => {
+      secaoRegistro.append(el('h5', rotulo), el('p', texto?.trim() ? texto : 'Ainda sem registro.', 'prosa'));
+    };
+    if (indice === 4) {
+      secaoRegistro.append(el('h5', 'Plano de trabalho da coordenação'));
+      if (!plano.length) secaoRegistro.append(el('p', 'Ainda sem prioridades registradas.'));
+      plano.forEach((linha, i) => {
+        mostrarTexto('Prioridade ' + (i + 1), linha[0]);
+        colunas.slice(1).forEach(([rotulo], j) => mostrarTexto(rotulo, linha[j + 1]));
+      });
+    }
+    indices.forEach(i => mostrarTexto(atual.fields[i], producoes[indice][i]));
+  }
+  const aviso = el('p', online
+    ? mensagens.get(indice) || (revisoes[indice] ? 'Produção salva online.' : 'Ainda sem produção salva.')
+    : 'Prévia de revisão. Salvamento online indisponível.', 'status-coletivo-e4');
   aviso.id = 'e4-status';
   aviso.setAttribute('role', 'status');
-  if (online) escrita.append(botao('Salvar produção', () => salvar(movimento)));
-  escrita.append(aviso);
+  secaoRegistro.append(aviso);
+  escrita.append(secaoRegistro);
   if (conflitos.has(movimento)) {
     const i = movimento;
     const online = conflitos.get(i);
@@ -973,6 +1020,7 @@ function mostrarMovimento() {
     const exportar = botao('Baixar PowerPoint do percurso', () => baixarPercurso(exportar, retorno));
     escrita.append(exportar, retorno);
   }
+  if (movimento === movimentos.length - 1) navegacao.append(botao('Voltar ao início do E4', () => abrir(0)));
   escrita.append(navegacao);
   layout.append(nav, escrita);
   conteudo.append(layout);
