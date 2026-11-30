@@ -7,8 +7,10 @@ const producoes = movimentos.map(({ fields }) => fields.map(() => ''));
 const plano = [];
 const online = location.pathname.endsWith('/acesso.html');
 const modoPesquisadora = online && new URLSearchParams(location.search).get('modo') === 'pesquisadora';
-const adminKey = modoPesquisadora ? sessionStorage.getItem('percurso_admin') : null;
-const token = online ? (modoPesquisadora ? adminKey : sessionStorage.getItem('percurso_chave')) : null;
+const modoTeste = online && new URLSearchParams(location.search).get('homologacao') === '1';
+const chaveTeste = modoTeste ? 'e4_homologacao_' + (modoPesquisadora ? 'pesquisadora' : 'grupo') : null;
+const adminKey = modoPesquisadora ? sessionStorage.getItem(chaveTeste || 'percurso_admin') : null;
+const token = online ? (modoPesquisadora ? adminKey : sessionStorage.getItem(chaveTeste || 'percurso_chave')) : null;
 const endpoint = 'https://zpsjuxusydfbptjotyxo.supabase.co/rest/v1/rpc/';
 const apiKey = 'sb_publishable_n7giA7FAUqRmj1zv2JF8og_VQbjrxa7';
 const revisoes = Array(6).fill(0);
@@ -16,6 +18,10 @@ const pendentes = new Set();
 const timers = new Map();
 const emEnvio = new Set();
 const mensagens = new Map();
+const conflitos = new Map();
+const bases = producoes.map((campos,i) => ({ campos:[...campos], ...(i === 4 ? { plano:[] } : {}) }));
+const horaBahia = valor => new Date(valor).toLocaleString('pt-BR', { timeZone:'America/Bahia' });
+const iguais = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 let grupo;
 
 async function rpc(acao, dados = {}, nome = 'e4_entrelacos') {
@@ -36,6 +42,24 @@ function producao(i) {
   return { campos: producoes[i], ...(i === 4 ? { plano } : {}) };
 }
 
+function aplicarProducao(i, dados) {
+  producoes[i] = [...dados.campos];
+  if (i === 4) plano.splice(0, plano.length, ...(dados.plano || []).map(linha => [...linha]));
+}
+
+function combinar(base, local, remoto) {
+  let houveConflito = false;
+  const escolher = (anterior, meu, outro) => {
+    if (iguais(meu, anterior)) return outro;
+    if (!iguais(outro, anterior) && !iguais(meu, outro)) houveConflito = true;
+    return meu;
+  };
+  const campos = local.campos.map((texto,i) => escolher(base.campos[i], texto, remoto.campos[i]));
+  const resultado = { campos };
+  if (local.plano) resultado.plano = escolher(base.plano, local.plano, remoto.plano || []);
+  return { resultado, houveConflito };
+}
+
 function status(i, mensagem) {
   mensagens.set(i, mensagem);
   if (aba === 2 && movimento === i && !adminKey) {
@@ -53,7 +77,7 @@ function alterado(i) {
 }
 
 async function salvar(i) {
-  if (!pendentes.has(i) || emEnvio.has(i)) return;
+  if (!pendentes.has(i) || emEnvio.has(i) || conflitos.has(i)) return;
   emEnvio.add(i);
   const versao = JSON.stringify(producao(i));
   status(i, 'Salvando…');
@@ -62,13 +86,22 @@ async function salvar(i) {
       grupo: grupo.grupo, movimento: i + 1, revisao: revisoes[i], producao: JSON.parse(versao),
     });
     if (resultado.conflito) {
-      status(i, 'Outra integrante salvou uma versão mais recente. Copie suas alterações antes de atualizar a página.');
+      const { resultado: combinado, houveConflito } = combinar(bases[i], producao(i), resultado.producao);
+      revisoes[i] = resultado.revisao;
+      bases[i] = resultado.producao;
+      aplicarProducao(i, combinado);
+      if (houveConflito) {
+        conflitos.set(i, resultado.producao);
+        status(i, 'Há alterações simultâneas no mesmo campo ou no plano. Confira a versão online abaixo e ajuste seu texto antes de confirmar.');
+      } else alterado(i);
+      if (aba === 2 && aberturaConcluida && movimento === i) renderizar();
       return;
     }
     revisoes[i] = resultado.revisao;
+    bases[i] = JSON.parse(versao);
     if (versao === JSON.stringify(producao(i))) {
       pendentes.delete(i);
-      status(i, 'Salvo online às ' + new Date(resultado.salvo_em).toLocaleTimeString('pt-BR'));
+      status(i, 'Salvo online às ' + horaBahia(resultado.salvo_em));
     } else {
       alterado(i);
     }
@@ -177,6 +210,47 @@ function foto(chave, descricao) {
   return moldura;
 }
 
+function historicoPedidos(pedidos, responder) {
+  const lista = el('section', '', 'historico-pedidos-e4');
+  if (!pedidos.length) lista.append(el('p', 'Nenhuma solicitação registrada.'));
+  for (const pedido of pedidos) {
+    const cartao = el('article');
+    cartao.append(el('small', horaBahia(pedido.criada_em)),
+      el('p', pedido.pedido, 'prosa'), el('p', 'Motivo: ' + pedido.motivo, 'prosa'));
+    for (const resposta of pedido.respostas || []) {
+      cartao.append(el('small', 'Resposta da pesquisadora · ' + horaBahia(resposta.criada_em)),
+        el('p', resposta.resposta, 'prosa'));
+    }
+    if (responder) {
+      const rotulo = el('label', 'Responder ao grupo');
+      const entrada = el('textarea');
+      entrada.maxLength = 4000;
+      rotulo.append(entrada);
+      const aviso = el('p');
+      aviso.setAttribute('role','status');
+      const enviar = botao('Enviar resposta', async () => {
+        if (!entrada.value.trim()) { aviso.textContent = 'Escreva a resposta.'; return; }
+        enviar.disabled = true;
+        try {
+          await responder({ solicitacao: pedido.id, resposta: entrada.value.trim() });
+          await atualizarAposResposta();
+        } catch {
+          aviso.textContent = 'Não foi possível atualizar a conversa. Atualize o painel antes de reenviar.';
+          enviar.disabled = false;
+        }
+      });
+      cartao.append(rotulo, enviar, aviso);
+    }
+    lista.append(cartao);
+  }
+  return lista;
+}
+
+async function atualizarAposResposta() {
+  const aberto = [...document.querySelectorAll('.cartao-central-e4 > details')].map(item => item.open);
+  await mostrarPainel(aberto);
+}
+
 function abrirPedido() {
   const dialogo = el('dialog');
   const pedido = el('textarea');
@@ -191,6 +265,11 @@ function abrirPedido() {
   }
   dialogo.prepend(el('h2', 'Precisamos saber mais!'));
   if (online) {
+    const historico = el('div');
+    const carregar = async () => {
+      try { historico.replaceChildren(historicoPedidos(await rpc('solicitacoes'))); }
+      catch { historico.replaceChildren(el('p','Não foi possível carregar o histórico.')); }
+    };
     const enviar = botao('Enviar à pesquisadora', async () => {
       if (!pedido.value.trim() || !motivo.value.trim()) {
         info.textContent = 'Preencha o pedido e o motivo.';
@@ -200,13 +279,16 @@ function abrirPedido() {
       try {
         await rpc('solicitar', { pedido: pedido.value, motivo: motivo.value });
         info.textContent = 'Solicitação enviada à pesquisadora.';
-        pedido.disabled = motivo.disabled = true;
+        pedido.value = motivo.value = '';
+        enviar.disabled = false;
+        await carregar();
       } catch {
         info.textContent = 'Não foi possível confirmar o envio. Tente novamente.';
         enviar.disabled = false;
       }
     });
-    dialogo.append(enviar);
+    dialogo.append(enviar, el('h3','Histórico do grupo'), botao('Atualizar histórico', carregar), historico);
+    void carregar();
   }
   dialogo.append(info, botao('Fechar', () => dialogo.close()));
   dialogo.addEventListener('close', () => dialogo.remove());
@@ -392,7 +474,7 @@ function mostrarEquipe() {
   const lista = el('div', '', 'blocos-consulta');
   const gestao = painelConsulta('Equipe gestora');
   const retratoGestao = el('figure', '', 'retrato-equipe');
-  const fotoGestao = el('img', '', 'imagem-cena');
+  const fotoGestao = el('img', '', 'imagem-cena foto-gestao-e4');
   fotoGestao.src = 'equipe-gestora-em-pe.webp';
   fotoGestao.alt = 'Maura, Marta e Shisley em pé, lado a lado.';
   retratoGestao.append(fotoGestao, el('figcaption',
@@ -542,18 +624,20 @@ function mostrarPlano(destino) {
   destino.append(botao('Acrescentar linha', () => { plano.push(['', '', '', '']); alterado(4); renderizar(); }));
 }
 
-async function mostrarPainel() {
+async function mostrarPainel(abertos = []) {
   const painel = el('section', '', 'central-e4');
   const retorno = el('p', 'Carregando dados do E4…');
   retorno.setAttribute('role', 'status');
   painel.append(el('h3', 'Central da pesquisadora · E4'), retorno);
+  conteudo.querySelector('.central-e4')?.remove();
   conteudo.append(painel);
   const acompanhar = (acao, dados) => rpc(acao, dados, 'e4_acompanhamento');
   const dataHora = valor => new Date(valor).toLocaleString('pt-BR', { timeZone: 'America/Bahia' });
   try {
-    const [dados, cadastro, estado] = await Promise.all([
-      rpc('painel'), rpc('carregar', {}, 'percurso_admin'), acompanhar('carregar')
-    ]);
+    const [dados, cadastro, estado] = modoTeste
+      ? [await rpc('painel'), { participantes:[] }, { suspensas:[] }]
+      : await Promise.all([rpc('painel'), rpc('carregar', {}, 'percurso_admin'), acompanhar('carregar')]);
+    if (modoTeste) estado.solicitacoes = dados.solicitacoes;
     if (!painel.isConnected) return;
     retorno.textContent = '';
     let atualizando = false;
@@ -581,7 +665,8 @@ async function mostrarPainel() {
           atualizar(() => acompanhar('abertura', { aberto: !estado.aberto }));
         }
       }), botao('Atualizar painel', () => renderizar()));
-    painel.append(resumo, acesso);
+    if (modoTeste) painel.append(el('p','Homologação · grupo de teste'), botao('Atualizar painel', () => mostrarPainel(abertos)));
+    else painel.append(resumo, acesso);
     const cartoes = el('div', '', 'grupos-central-e4');
     const administrarPessoa = pessoa => {
       const linha = el('label', '', 'membro-central-e4');
@@ -613,7 +698,7 @@ async function mostrarPainel() {
       }
       return versao;
     };
-    for (let i = 0; i < Math.max(2,dados.grupos.length); i++) {
+    for (let i = 0; i < (modoTeste ? dados.grupos.length : Math.max(2,dados.grupos.length)); i++) {
       const grupo = dados.grupos[i];
       const cartao = el('article', '', 'cartao-central-e4');
       cartao.append(el('h4', grupo?.nome || 'Grupo ' + (i + 1)));
@@ -629,9 +714,11 @@ async function mostrarPainel() {
       cartao.append(el('p',integrantes.length + ' pessoas no grupo'),
         el('p', ultimo ? 'Último salvamento · ' + dataHora(ultimo) : 'Sem salvamentos'));
       const detalhes = el('details');
-      detalhes.append(el('summary','Acompanhar grupo'),el('h5','Participantes'));
+      detalhes.open = Boolean(abertos[i]);
+      detalhes.append(el('summary','Acompanhar grupo'));
+      if (!modoTeste) detalhes.append(el('h5','Participantes'));
       integrantes.forEach(p => detalhes.append(administrarPessoa(p)));
-      if (!integrantes.length) detalhes.append(el('p','Nenhuma participante atribuída.'));
+      if (!integrantes.length && !modoTeste) detalhes.append(el('p','Nenhuma participante atribuída.'));
       detalhes.append(el('h5','Produções e histórico de versões'));
       movimentos.forEach(({title},indice) => {
         const item = el('details');
@@ -644,10 +731,20 @@ async function mostrarPainel() {
       });
       detalhes.append(el('h5','Precisamos saber mais!'));
       const solicitacoes = estado.solicitacoes.filter(x => x.grupo === grupo.id);
-      if (!solicitacoes.length) detalhes.append(el('p','Nenhuma solicitação recebida.'));
-      for (const pedido of solicitacoes) detalhes.append(el('p', dataHora(pedido.criada_em)),
-        el('p', pedido.pedido, 'prosa'), el('p', pedido.motivo, 'prosa'));
-      cartao.append(detalhes, botao('Exportar produções (JSON)', () => {
+      detalhes.append(historicoPedidos(solicitacoes, dados => modoTeste
+        ? rpc('responder', dados) : acompanhar('responder', dados)));
+      const exportar = botao('Exportar PowerPoint editável', async () => {
+        exportar.disabled = true;
+        try {
+          const { baixarE4 } = await import('./e4-powerpoint.js?v=1');
+          await baixarE4(grupo.nome, movimentos, colunas, registros);
+        } catch {
+          retorno.textContent = 'Não foi possível exportar o PowerPoint. Tente novamente.';
+        } finally {
+          exportar.disabled = false;
+        }
+      }, false, !registros.length);
+      cartao.append(detalhes, exportar, botao('Exportar produções (JSON)', () => {
         const blob = new Blob([JSON.stringify({grupo:grupo.nome, movimentos:movimentos.map(({title,fields}) => ({title,fields})), colunas, versoes:registros}, null, 2)], {type:'application/json'});
         const url = URL.createObjectURL(blob);
         const link = el('a');
@@ -657,6 +754,7 @@ async function mostrarPainel() {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }, false, !registros.length));
     }
+    if (modoTeste) { painel.append(cartoes); return; }
     const semGrupo = el('section', '', 'cartao-central-e4');
     const faltam = pessoas.filter(p => !grupos.has(p.id));
     semGrupo.append(el('h4','Participantes sem grupo · ' + faltam.length));
@@ -700,12 +798,14 @@ function mostrarMovimento() {
     mudarCena(3);
   }), botao('Precisamos saber mais!', abrirPedido));
   escrita.append(el('h3', atual.title), ferramentas);
+  if (grupo?.homologacao) escrita.append(el('p','Homologação · grupo de teste'));
   if (atual.context) escrita.append(el('p', atual.context.replaceAll('  \n', '\n'), 'prosa'));
   if (atual.questions.length) {
     const perguntas = el('ol');
     atual.questions.forEach(pergunta => perguntas.append(el('li', pergunta)));
     escrita.append(perguntas);
   }
+  escrita.append(el('h4', 'Nossos registros', 'titulo-registros-e4'));
   if (movimento === 4) mostrarPlano(escrita);
   atual.fields.forEach((titulo, i) => {
     const registro = campo(titulo, producoes[movimento][i], valor => { producoes[movimento][i] = valor; });
@@ -717,6 +817,24 @@ function mostrarMovimento() {
   aviso.setAttribute('role', 'status');
   if (online) escrita.append(botao('Salvar produção', () => salvar(movimento)));
   escrita.append(aviso);
+  if (conflitos.has(movimento)) {
+    const i = movimento;
+    const online = conflitos.get(i);
+    const comparar = el('details');
+    comparar.open = true;
+    comparar.append(el('summary','Versão online para conferência'));
+    online.campos.forEach((texto,j) => comparar.append(el('strong', atual.fields[j]), el('p', texto, 'prosa')));
+    if (online.plano) online.plano.forEach((linha,j) => {
+      comparar.append(el('strong', 'Prioridade ' + (j + 1)));
+      linha.forEach((texto,k) => comparar.append(el('p', colunas[k][0] + ' — ' + texto, 'prosa')));
+    });
+    comparar.append(botao('Confirmar e salvar minha revisão', () => {
+      conflitos.delete(i);
+      renderizar();
+      void salvar(i);
+    }));
+    escrita.append(comparar);
+  }
   const navegacao = el('div', '', 'acoes-nav-e4');
   navegacao.append(
     botao('← Movimento anterior', () => mudarMovimento(movimento - 1), false, movimento === 0),
@@ -752,8 +870,8 @@ async function iniciar() {
       if (adminKey) break;
       const i = item.movimento - 1;
       revisoes[i] = item.revisao;
-      producoes[i] = item.producao.campos;
-      if (i === 4) plano.push(...(item.producao.plano || []));
+      bases[i] = item.producao;
+      aplicarProducao(i, item.producao);
     }
     if (adminKey) aba = 2;
     renderizar();
@@ -765,6 +883,24 @@ async function iniciar() {
     };
     const voltar = el('a', modoPesquisadora ? 'Entrar no painel da pesquisadora' : 'Entrar no Meu Percurso');
     voltar.href = modoPesquisadora ? '../organizador.html#app' : '../index.html';
+    if (modoTeste) {
+      const form = el('form');
+      const rotulo = el('label', 'Código temporário de homologação');
+      const entrada = el('input');
+      entrada.type = 'password';
+      entrada.required = true;
+      entrada.autocomplete = 'off';
+      const enviar = el('button','Entrar na homologação');
+      rotulo.append(entrada);
+      form.append(rotulo, enviar);
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        sessionStorage.setItem(chaveTeste, entrada.value.trim());
+        location.reload();
+      });
+      conteudo.replaceChildren(el('p', token ? 'Código inválido ou expirado.' : 'Acesso de homologação · E4'), form);
+      return;
+    }
     conteudo.replaceChildren(el('p', mensagens[erro.message] || 'Entre com seu acesso do Por Escrito para abrir o E4.'), voltar);
   }
 }

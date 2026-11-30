@@ -1,0 +1,41 @@
+/* Área de registro coletivo e enquadramento da gestão. */
+.bloco-consulta .foto-gestao-e4,
+.mesa-identificada > .imagem-cena {
+  aspect-ratio: auto;
+  max-height: none;
+  height: auto;
+  object-fit: contain;
+}
+.oficina-e4 { gap: clamp(.85rem, 2vw, 1.5rem); }
+.movimentos-e4 button {
+  --tom: #356c57;
+  border-inline-start: .28rem solid var(--tom);
+  background: #f5faf6;
+}
+.movimentos-e4 button:nth-child(2n) { --tom: #8c602c; background: #fff6e6; }
+.movimentos-e4 button:nth-child(3n) { --tom: #655182; background: #f5effa; }
+.movimentos-e4 button[aria-current="true"] { background: var(--tom); color: white; }
+.escrita-e4 .prosa, .escrita-e4 > ol { margin-block: .65rem; line-height: 1.5; }
+.escrita-e4 .ferramentas-e4 { margin-bottom: .65rem; gap: .45rem; }
+.escrita-e4 .campo-coletivo-e4 {
+  padding: .65rem .8rem;
+  margin-block: .65rem;
+  border-radius: .5rem;
+  border-inline-start: .25rem solid #4e826d;
+  background: #edf6f0;
+}
+.escrita-e4 .campo-coletivo-e4:nth-of-type(2n) {
+  background: #fff5e4;
+  border-inline-start-color: #9a6d33;
+}
+.escrita-e4 .campo-coletivo-e4:nth-of-type(3n) {
+  background: #f5effa;
+  border-inline-start-color: #75568d;
+}
+.escrita-e4 .campo-coletivo-e4 textarea { min-height: 7rem; margin-bottom: 0; resize: vertical; }
+.escrita-e4 fieldset { margin-block: .65rem; padding: .6rem .8rem; background: #f4f8ef; }
+.escrita-e4 fieldset textarea { margin-bottom: .55rem; }
+.historico-pedidos-e4 article { margin-block: .6rem; padding: .65rem; background: #f3f7ef; border-radius: .4rem; }
+.historico-pedidos-e4 p { margin-block: .4rem; overflow-wrap: anywhere; }
+body > dialog { max-height: 85dvh; overflow: auto; }
+.titulo-registros-e4 { margin-block: .9rem .4rem; color: #174937; font-size: 1.15rem; }
