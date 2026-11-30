@@ -124,7 +124,7 @@ export const espacos = [
     ]
   },
   {
-    "title": "Nossa memória",
+    "title": "Nossa memória — um recorte",
     "items": [
       "Planejamento quinzenal do G4.",
       "Planejamento quinzenal do 3º ano.",
