@@ -873,7 +873,7 @@ async function baixarPercurso(botaoExportar, retorno) {
 function mostrarMovimento() {
   if (online && adminKey) { void mostrarPainel(); return; }
   const atual = movimentos[movimento];
-  const indices = indicesDoGrupo(movimento, grupo?.homologacao ? grupoSimulado : grupo?.nome);
+  const indices = indicesDoGrupo(movimento, !online || grupo?.homologacao ? grupoSimulado : grupo?.nome);
   const mudarMovimento = indice => {
     movimento = indice;
     abrir(2);
@@ -890,10 +890,10 @@ function mostrarMovimento() {
   consultar.id = 'consultar-materiais-e4';
   ferramentas.append(consultar, botao('Precisamos saber mais!', abrirPedido));
   escrita.append(el('h3', atual.title), ferramentas);
-  if (grupo?.homologacao) {
-    const rotulo = el('label', 'Homologação · visualizar como ');
+  if ((!online || grupo?.homologacao) && movimento === 2) {
+    const rotulo = el('label', 'Visualizar proposta de ');
     const seletor = el('select');
-    for (const [nome, proposta] of [['Grupo 1', 'Grupo A · Maria'], ['Grupo 2', 'Grupo B · Luísa']]) {
+    for (const [nome, proposta] of [['Grupo 1', 'Maria'], ['Grupo 2', 'Luísa']]) {
       const opcao = el('option', proposta);
       opcao.value = nome;
       seletor.append(opcao);
