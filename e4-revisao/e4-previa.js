@@ -193,12 +193,20 @@ function abrirPedido() {
 }
 
 function mostrarCena() {
+  if (cena === cenas.length) {
+    const painel = el('article', '', 'boas-vindas-e4');
+    const iniciar = botao('Iniciar nosso percurso coletivo', entrarNaOficina);
+    iniciar.className = 'iniciar-e4';
+    painel.append(el('h3', 'Bem-vindas à Entrelaços!'), el('p', 'Agora, o trabalho começa com vocês.'), cartoesConsulta(), iniciar);
+    conteudo.append(painel, botao('Voltar à reunião', () => { cena--; renderizar(); conteudo.focus(); }));
+    return;
+  }
   const [titulo, texto] = cenas[cena];
   const acoes = el('div', '', 'acoes');
   acoes.append(
     botao('Voltar', () => { cena = cena === 2 ? 0 : cena - 1; renderizar(); }, false, cena === 0),
     cena === cenas.length - 1
-      ? botao('Iniciar nosso percurso', entrarNaOficina)
+      ? botao('Conhecer os espaços da escola', () => { cena = cenas.length; renderizar(); conteudo.focus(); })
       : botao('Avançar', () => { cena = cena === 0 ? 2 : cena + 1; renderizar(); }),
     botao('Pular apresentação', entrarNaOficina)
   );
@@ -215,23 +223,16 @@ function mostrarCena() {
     quadro.append(fala);
   }
   if (cena === 3) {
-    quadro.prepend(el('p', '✉  E-mail da direção', 'email-barra'));
+    quadro.prepend(el('p', '✉  O primeiro e-mail de Marta', 'email-barra'));
     const envelope = el('dl', '', 'email-campos');
-    for (const [rotulo, valor] of [['De', 'Marta · Direção Escolar'], ['Para', 'Maria e Luísa'], ['Assunto', titulo]]) {
+    for (const [rotulo, valor] of [['De', 'Marta · Direção Escolar'], ['Para', 'Maria e Luísa'], ['Data', 'Janeiro de 2027']]) {
       envelope.append(el('dt', rotulo), el('dd', valor));
     }
-    quadro.append(envelope);
+    quadro.insertBefore(envelope, quadro.querySelector('h3'));
   }
   quadro.append(el('p', texto, 'prosa'));
   conteudo.append(quadro);
-  if (cena === 0) {
-    conteudo.append(cartoesConsulta());
-    const iniciar = botao('Iniciar nosso percurso coletivo', () => { cena = 2; renderizar(); conteudo.focus(); });
-    iniciar.className = 'iniciar-e4';
-    conteudo.append(iniciar);
-  } else {
-    conteudo.append(acoes);
-  }
+  conteudo.append(acoes);
 }
 
 function cartoesConsulta() {
@@ -261,7 +262,7 @@ function mostrarMateriais() {
     espaco.items.forEach(item => lista.append(el('li', item)));
     conteudo.append(el('p', 'Documentos previstos para este espaço.'), lista);
   }
-  conteudo.append(botao('Retomar nossa produção', () => abrir(2)));
+  conteudo.append(botao(aberturaConcluida ? 'Retomar nossa produção' : 'Voltar à Entrelaços', () => abrir(2)));
 }
 
 function mostrarPlano() {

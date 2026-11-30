@@ -57,3 +57,18 @@ dialog::backdrop { background:#142d27a0; }
 .email-campos dd { margin: 0; }
 @media (max-width: 35rem) { .cartoes-e4 { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (prefers-reduced-motion: reduce) { .fala-marta { animation: none; } }
+header { background: #fffdf8; color: #173d33; border-bottom: 2px solid #c4a25e; }
+header h1 { font-size: clamp(2rem,5vw,3.5rem); }
+.chegada-entrelacos > .foto-e4 { animation: amanhecer-e4 1.2s ease-out both; }
+@keyframes amanhecer-e4 { from { filter: brightness(.62); } to { filter: brightness(1); } }
+.email-e4 { background: #fffdf8; animation: chegada-marta .35s ease-out both; }
+.email-barra { background: #eae1ca; color: #173d33; }
+.email-campos { border-bottom: 1px solid #dbd0b8; padding-block-end: 1rem; }
+.boas-vindas-e4 { background: #153c32; color: #fffdf8; padding: clamp(1rem,4vw,2.5rem); border-radius: 1rem; text-align: center; margin-block: 1rem; }
+.boas-vindas-e4 h3 { color: #f3d18c; font-size: clamp(1.7rem,4vw,2.6rem); margin-top: 0; }
+.boas-vindas-e4 .iniciar-e4 { background: #f3d18c; color: #153c32; font-weight: 700; }
+.linha { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.linha label { background: #f4f0e5; padding: .85rem; border: 1px solid #dfd3b7; border-radius: .55rem; }
+.linha textarea { margin-bottom: 0; }
+@media (max-width: 37rem) { .linha { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .email-e4,.chegada-entrelacos > .foto-e4 { animation: none; } }
