@@ -157,7 +157,7 @@ const colunas = [
   ['Acompanhamento', 'Como saberemos o que está acontecendo?'],
 ];
 let aba = 0;
-let vendoPercurso = false;
+let vendoPercurso = Boolean(adminKey) && new URLSearchParams(location.search).get('vista') === 'percurso';
 let cena = 0;
 let aberturaConcluida = false;
 
@@ -1212,7 +1212,8 @@ async function iniciar() {
         }
       }
     }
-    if (!adminKey) inserirNossosAcessos(modoTeste ? grupoSimulado : grupo.nome);
+    if (vendoPercurso) inserirNossosAcessos(grupoSimulado);
+    else if (!adminKey) inserirNossosAcessos(modoTeste ? grupoSimulado : grupo.nome);
     renderizar();
   } catch (erro) {
     const mensagens = {
