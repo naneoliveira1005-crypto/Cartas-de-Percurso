@@ -157,6 +157,7 @@ const colunas = [
   ['Acompanhamento', 'Como saberemos o que está acontecendo?'],
 ];
 let aba = 0;
+let vendoPercurso = false;
 let cena = 0;
 let aberturaConcluida = false;
 
@@ -930,9 +931,8 @@ async function baixarPercurso(botaoExportar, retorno) {
 }
 
 function mostrarMovimento() {
-  if (online && adminKey) { void mostrarPainel(); return; }
   const atual = movimentos[movimento];
-  const indices = indicesDoGrupo(movimento, !online || grupo?.homologacao ? grupoSimulado : grupo?.nome);
+  const indices = indicesDoGrupo(movimento, adminKey || !online || grupo?.homologacao ? grupoSimulado : grupo?.nome);
   const mudarMovimento = indice => {
     movimento = indice;
     abrir(2);
@@ -947,9 +947,10 @@ function mostrarMovimento() {
   const ferramentas = el('div', '', 'ferramentas-e4');
   const consultar = botao('Consultar os materiais da escola', consultarDuranteMovimento);
   consultar.id = 'consultar-materiais-e4';
-  ferramentas.append(consultar, botao('Precisamos saber mais!', abrirPedido));
+  ferramentas.append(consultar);
+  if (!adminKey) ferramentas.append(botao('Precisamos saber mais!', abrirPedido));
   escrita.append(el('h3', atual.title), ferramentas);
-  if ((!online || grupo?.homologacao) && movimento === 2) {
+  if (adminKey || ((!online || grupo?.homologacao) && movimento === 2)) {
     const rotulo = el('label', 'Visualizar como ');
     const seletor = el('select');
     for (const nome of propostasDosGrupos.keys()) {
@@ -961,7 +962,7 @@ function mostrarMovimento() {
     seletor.addEventListener('change', () => {
       grupoSimulado = seletor.value;
       document.querySelector('.nossos-acessos-e4')?.remove();
-      if (modoTeste) inserirNossosAcessos(grupoSimulado);
+      if (modoTeste || adminKey) inserirNossosAcessos(grupoSimulado);
       renderizar();
       conteudo.querySelector('select')?.focus();
     });
@@ -996,87 +997,98 @@ function mostrarMovimento() {
     escrita.append(perguntas);
   }
   const indice = movimento;
-  const modo = modosDeProducao.get(indice) || (revisoes[indice] && !conflitos.has(indice) ? 'visualizar' : 'editar');
-  const secaoRegistro = el('section');
-  const tituloRegistro = el('h4', 'Nossos registros', 'titulo-registros-e4');
-  tituloRegistro.id = 'titulo-registro-e4';
-  tituloRegistro.tabIndex = -1;
-  const acoesRegistro = el('div', '', 'ferramentas-e4');
-  const trocarModo = (novoModo, focar = true) => {
-    modosDeProducao.set(indice, novoModo);
-    renderizar();
-    if (!focar) return;
-    const seletor = novoModo === 'editar' ? '#registro-e4 textarea' : '#titulo-registro-e4';
-    conteudo.querySelector(seletor)?.focus();
-  };
-  acoesRegistro.append(
-    botao('Visualizar produção', () => trocarModo('visualizar'), modo === 'visualizar'),
-    botao('Editar produção', () => trocarModo('editar'), modo === 'editar'),
-    botao('Salvar produção', async () => {
-      await salvar(indice);
-      if (!pendentes.has(indice) && !conflitos.has(indice)) {
-        const aqui = aba === 2 && movimento === indice && !consultandoDurantePercurso;
-        if (aqui) trocarModo('visualizar');
-        else modosDeProducao.set(indice, 'visualizar');
-      }
-    }, false, !online)
-  );
-  secaoRegistro.id = 'registro-e4';
-  secaoRegistro.setAttribute('aria-labelledby', tituloRegistro.id);
-  secaoRegistro.append(tituloRegistro, acoesRegistro);
-  if (modo === 'editar') {
-    if (indice === 4) mostrarPlano(secaoRegistro);
-    indices.forEach(i => {
-      const registro = campo(atual.fields[i], producoes[indice][i], valor => { producoes[indice][i] = valor; });
-      registro.classList.add('campo-coletivo-e4');
-      secaoRegistro.append(registro);
-    });
-  } else {
-    const mostrarTexto = (rotulo, texto) => {
-      secaoRegistro.append(el('h5', rotulo), el('p', texto?.trim() ? texto : 'Ainda sem registro.', 'prosa'));
-    };
+  if (adminKey) {
+    escrita.append(el('h4', 'Campos da produção coletiva'));
     if (indice === 4) {
-      secaoRegistro.append(el('h5', 'Plano de trabalho da coordenação'));
-      if (!plano.length) secaoRegistro.append(el('p', 'Ainda sem prioridades registradas.'));
-      plano.forEach((linha, i) => {
-        mostrarTexto('Prioridade ' + (i + 1), linha[0]);
-        colunas.slice(1).forEach(([rotulo], j) => mostrarTexto(rotulo, linha[j + 1]));
-      });
+      const lista = el('ul');
+      colunas.forEach(([rotulo, pergunta]) => lista.append(el('li', rotulo + ' — ' + pergunta)));
+      escrita.append(lista);
     }
-    indices.forEach(i => mostrarTexto(atual.fields[i], producoes[indice][i]));
-  }
-  const aviso = el('p', online
-    ? mensagens.get(indice) || (revisoes[indice] ? 'Produção salva online.' : 'Ainda sem produção salva.')
-    : 'Prévia de revisão. Salvamento online indisponível.', 'status-coletivo-e4');
-  aviso.id = 'e4-status';
-  aviso.setAttribute('role', 'status');
-  secaoRegistro.append(aviso);
-  escrita.append(secaoRegistro);
-  if (conflitos.has(movimento)) {
-    const i = movimento;
-    const online = conflitos.get(i);
-    const comparar = el('details');
-    comparar.open = true;
-    comparar.append(el('summary','Versão online para conferência'));
-    indices.forEach(j => comparar.append(el('strong', atual.fields[j]), el('p', online.campos[j], 'prosa')));
-    if (online.plano) online.plano.forEach((linha,j) => {
-      comparar.append(el('strong', 'Prioridade ' + (j + 1)));
-      linha.forEach((texto,k) => comparar.append(el('p', colunas[k][0] + ' — ' + texto, 'prosa')));
-    });
-    comparar.append(botao('Confirmar e salvar minha revisão', () => {
-      conflitos.delete(i);
-      guardarRascunho(i);
+    indices.forEach(i => escrita.append(el('p', atual.fields[i])));
+    escrita.append(el('p', 'Os registros e as exportações dos grupos estão na Central da pesquisadora.'));
+  } else {
+    const modo = modosDeProducao.get(indice) || (revisoes[indice] && !conflitos.has(indice) ? 'visualizar' : 'editar');
+    const secaoRegistro = el('section');
+    const tituloRegistro = el('h4', 'Nossos registros', 'titulo-registros-e4');
+    tituloRegistro.id = 'titulo-registro-e4';
+    tituloRegistro.tabIndex = -1;
+    const acoesRegistro = el('div', '', 'ferramentas-e4');
+    const trocarModo = (novoModo, focar = true) => {
+      modosDeProducao.set(indice, novoModo);
       renderizar();
-      void salvar(i);
-    }));
-    escrita.append(comparar);
+      if (!focar) return;
+      const seletor = novoModo === 'editar' ? '#registro-e4 textarea' : '#titulo-registro-e4';
+      conteudo.querySelector(seletor)?.focus();
+    };
+    acoesRegistro.append(
+      botao('Visualizar produção', () => trocarModo('visualizar'), modo === 'visualizar'),
+      botao('Editar produção', () => trocarModo('editar'), modo === 'editar'),
+      botao('Salvar produção', async () => {
+        await salvar(indice);
+        if (!pendentes.has(indice) && !conflitos.has(indice)) {
+          const aqui = aba === 2 && movimento === indice && !consultandoDurantePercurso;
+          if (aqui) trocarModo('visualizar');
+          else modosDeProducao.set(indice, 'visualizar');
+        }
+      }, false, !online)
+    );
+    secaoRegistro.id = 'registro-e4';
+    secaoRegistro.setAttribute('aria-labelledby', tituloRegistro.id);
+    secaoRegistro.append(tituloRegistro, acoesRegistro);
+    if (modo === 'editar') {
+      if (indice === 4) mostrarPlano(secaoRegistro);
+      indices.forEach(i => {
+        const registro = campo(atual.fields[i], producoes[indice][i], valor => { producoes[indice][i] = valor; });
+        registro.classList.add('campo-coletivo-e4');
+        secaoRegistro.append(registro);
+      });
+    } else {
+      const mostrarTexto = (rotulo, texto) => {
+        secaoRegistro.append(el('h5', rotulo), el('p', texto?.trim() ? texto : 'Ainda sem registro.', 'prosa'));
+      };
+      if (indice === 4) {
+        secaoRegistro.append(el('h5', 'Plano de trabalho da coordenação'));
+        if (!plano.length) secaoRegistro.append(el('p', 'Ainda sem prioridades registradas.'));
+        plano.forEach((linha, i) => {
+          mostrarTexto('Prioridade ' + (i + 1), linha[0]);
+          colunas.slice(1).forEach(([rotulo], j) => mostrarTexto(rotulo, linha[j + 1]));
+        });
+      }
+      indices.forEach(i => mostrarTexto(atual.fields[i], producoes[indice][i]));
+    }
+    const aviso = el('p', online
+      ? mensagens.get(indice) || (revisoes[indice] ? 'Produção salva online.' : 'Ainda sem produção salva.')
+      : 'Prévia de revisão. Salvamento online indisponível.', 'status-coletivo-e4');
+    aviso.id = 'e4-status';
+    aviso.setAttribute('role', 'status');
+    secaoRegistro.append(aviso);
+    escrita.append(secaoRegistro);
+    if (conflitos.has(movimento)) {
+      const i = movimento;
+      const online = conflitos.get(i);
+      const comparar = el('details');
+      comparar.open = true;
+      comparar.append(el('summary','Versão online para conferência'));
+      indices.forEach(j => comparar.append(el('strong', atual.fields[j]), el('p', online.campos[j], 'prosa')));
+      if (online.plano) online.plano.forEach((linha,j) => {
+        comparar.append(el('strong', 'Prioridade ' + (j + 1)));
+        linha.forEach((texto,k) => comparar.append(el('p', colunas[k][0] + ' — ' + texto, 'prosa')));
+      });
+      comparar.append(botao('Confirmar e salvar minha revisão', () => {
+        conflitos.delete(i);
+        guardarRascunho(i);
+        renderizar();
+        void salvar(i);
+      }));
+      escrita.append(comparar);
+    }
   }
   const navegacao = el('div', '', 'acoes-nav-e4');
   navegacao.append(
     botao('← Movimento anterior', () => mudarMovimento(movimento - 1), false, movimento === 0),
     botao('Próximo movimento →', () => mudarMovimento(movimento + 1), false, movimento === movimentos.length - 1)
   );
-  if (movimento === movimentos.length - 1 && online) {
+  if (movimento === movimentos.length - 1 && online && !adminKey) {
     const retorno = el('p');
     retorno.setAttribute('role', 'status');
     const exportar = botao('Baixar PowerPoint do percurso', () => baixarPercurso(exportar, retorno));
@@ -1089,12 +1101,25 @@ function mostrarMovimento() {
 }
 
 function renderizar() {
+  if (adminKey && !vendoPercurso) {
+    secoes.replaceChildren(
+      botao('Central da pesquisadora', () => {}, true),
+      botao('Percurso do E4', () => {
+        vendoPercurso = true;
+        reverAbertura();
+        inserirNossosAcessos(grupoSimulado);
+      })
+    );
+    conteudo.replaceChildren();
+    void mostrarPainel();
+    return;
+  }
   const navegacao = abas.map((titulo, i) => botao(titulo, () => {
     if (i === 3 && aberturaConcluida) consultarDuranteMovimento();
     else if (i === 2 && consultandoDurantePercurso) voltarAoMovimento();
     else abrir(i);
   }, aba === i));
-  if (!adminKey) {
+  {
     const nosAmbientes = aba === 2 && cena === 3
       && (!aberturaConcluida || consultandoDurantePercurso);
     navegacao.push(botao('Ambientes da escola', () => {
@@ -1103,12 +1128,18 @@ function renderizar() {
       abrir(2);
     }, nosAmbientes));
   }
+  if (adminKey) navegacao.unshift(botao('← Central da pesquisadora', () => {
+    vendoPercurso = false;
+    document.querySelector('.nossos-acessos-e4')?.remove();
+    renderizar();
+    secoes.querySelector('button')?.focus();
+  }));
   secoes.replaceChildren(...navegacao);
   conteudo.replaceChildren(el('h2', abas[aba]));
   if (aba === 0) mostrarSobre();
   if (aba === 1) conteudo.append(el('p', 'Neste encontro, a produção foi exclusivamente coletiva.'));
   if (aba === 2) {
-    if ((online && adminKey) || (aberturaConcluida && !consultandoDurantePercurso)) {
+    if (aberturaConcluida && !consultandoDurantePercurso) {
       mostrarMovimento();
     } else {
       mostrarCena();
