@@ -199,6 +199,36 @@ function modulosDoPainel(){
  modulos.splice(i+1,0,{id:'e23',titulo:'E2–E3 integrados'});
  return [...modulos,{id:'relatoria',titulo:'Relatoria'}];
 }
+function painelCarta(modulo){
+ add(app,el('p','Escrita individual protegida','muted'),el('h2',modulo.titulo));
+ const menu=el('div',undefined,'toolbar');
+ const proposta=el('section',undefined,'card');
+ add(proposta,el('h3','Proposta de escrita'),el('p','Escreva sobre algo que ficou por dizer nos encontros ou que você considera importante para o trabalho da coordenação pedagógica em Barrocas.'));
+ const acompanhamento=el('section',undefined,'card');
+ acompanhamento.append(el('h3','Acompanhamento das cartas'));
+ for(const p of [...data.participantes].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))){
+  const cartas=data.cartas.filter(c=>c.participante_id===p.id);
+  const enviada=cartas.find(c=>c.status==='enviada'||c.status==='enviado');
+  const estado=enviada?'Enviada':cartas.length?'Rascunho salvo':'Sem registro';
+  const linha=el('div',undefined,'card');
+  add(linha,el('strong',p.nome),el('p',estado+(enviada?.enviado_em?' · '+new Date(enviada.enviado_em).toLocaleString('pt-BR',{timeZone:'America/Bahia'}):''),'muted'));
+  if(enviada){
+   const detalhe=el('details');
+   const texto=el('p',enviada.respostas?.texto||'');
+   texto.style.whiteSpace='pre-wrap';
+   add(detalhe,el('summary','Ler carta'),texto);
+   linha.append(detalhe);
+  }
+  acompanhamento.append(linha);
+ }
+ const carta=btn('Carta de Percurso',()=>{abaAtual='atividade';render();});
+ const acompanhar=btn('Acompanhamento',()=>{abaAtual='registros';render();});
+ const vendoCartas=abaAtual==='registros';
+ (vendoCartas?acompanhar:carta).setAttribute('aria-current','page');
+ add(menu,carta,acompanhar);
+ add(app,menu,vendoCartas?acompanhamento:proposta);
+}
+
 function render(){
  app=montarPainel({modulos:modulosDoPainel(),selecionado:encontroAtual,nome:'Nanny Oliveira',pesquisadora:true,navegar:id=>{veioDeNovidade=false;encontroAtual=id;abaAtual=id==='e1'?'sobre':id==='perfil'?'perfis':'atividade';render();},sair:sairPainel});
  if(encontroAtual==='e4'){location.assign('e4-revisao/acesso.html?modo=pesquisadora');return;}
@@ -250,6 +280,7 @@ function render(){
  if(encontroAtual==='admin'){renderLegacy();const bar=app.querySelector('.toolbar');if(bar)bar.remove();const views=[...app.querySelectorAll('section')].find(x=>x.querySelector('h2')?.textContent==='Ver as atividades');if(views)views.remove();return;}
  if(encontroAtual==='inicio'){app.append(montarAberturaPorEscrito());painelNovidades();add(app,el('h2','Seu painel de pesquisa'),el('p','Acompanhe os encontros em uma única sequência. Selecione um encontro à esquerda e abra Sobre o encontro, Atividade individual, Registros ou Materiais.'));const summary=el('section',undefined,'card');summary.append(el('h3','Visão geral do percurso'));for(const m of modulosDoPainel().filter(x=>/^e\d$/.test(x.id)||['e23','livre'].includes(x.id))){if(m.id==='e23'){summary.append(btn(m.titulo,()=>{encontroAtual='e23';render();}));continue;}const n=data.registros.filter(r=>r.modulo===m.id).length;const p=el('p');p.append(btn((m.id==='livre'?'Entre encontros':m.id.toUpperCase()+' · '+m.titulo.replace(/^E\d\s*[—–-]\s*/,'')),()=>{encontroAtual=m.id;abaAtual=m.id==='e1'?'sobre':'atividade';render();}));p.append(el('span','  '+(m.liberado?'Liberado':'Não liberado')+' · '+n+' registro(s)','muted'));if(n>0)p.append(btn('Ver quem enviou',()=>{encontroAtual=m.id;abaAtual='registros';render();}));summary.append(p);}app.append(summary,el('p','Administração reúne os cadastros, a liberação de encontros, os materiais e as exportações.','muted'));return;}
  const m=data.modulos.find(x=>x.id===encontroAtual);if(!m)return;
+ if(m.id==='carta'){painelCarta(m);return;}
  if(m.id==='perfil'){
   add(app,el('h2','Muito sobre nós'),el('p','Aqui você acompanha os perfis individuais das coordenadoras sem misturá-los aos registros dos encontros. Os dados objetivos vêm da ficha de caracterização; os campos pessoais são complementados no Por Escrito.','muted'));
   const box=el('section',undefined,'card');box.append(el('p','Carregando perfis…','muted'));app.append(box);
